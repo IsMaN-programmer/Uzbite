@@ -23,6 +23,8 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _ne
   }
   if (error instanceof multer.MulterError) { res.status(400).json({ error: { code: 'UPLOAD_INVALID', message: 'Файл слишком большой или загрузка некорректна' } }); return; }
   if (error instanceof SyntaxError) { res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Некорректный запрос' } }); return; }
-  console.error('Unhandled API error:', error instanceof Error ? error.name : 'UnknownError');
+  const errorName = error instanceof Error ? error.name : 'UnknownError';
+  const errorCode = error instanceof Prisma.PrismaClientKnownRequestError ? ` (${error.code})` : '';
+  console.error('Unhandled API error:', errorName + errorCode);
   res.status(500).json({ error: { code: 'INTERNAL', message: 'Не удалось выполнить запрос. Попробуйте позже' } });
 };

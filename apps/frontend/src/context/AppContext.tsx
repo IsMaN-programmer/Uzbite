@@ -1,5 +1,4 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
-import {useNavigate} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
 import {io,type Socket} from 'socket.io-client';
 import {isAxiosError} from 'axios';
@@ -9,12 +8,12 @@ import {loadCart,saveCart,type CartItem,type CartDish} from '../lib/cartStorage'
 import {CartReplacementDialog} from '../components/CartReplacementDialog';
 export type {CartItem,CartDish} from '../lib/cartStorage';
 export interface User{id:string;name:string;username:string;email:string|null;recipientName?:string|null;phone:string|null;bio:string;avatarUrl:string|null;usernameChangedAt:string|null;settings?:{language:Language;theme:'light'|'dark'};language?:Language;theme?:'light'|'dark'}
-interface AppState{user:User|null;authLoading:boolean;authError:string;refreshUser:()=>Promise<void>;cart:CartItem[];addItem:(dish:CartDish,openOrders?:boolean)=>void;updateQuantity:(dishId:string,quantity:number)=>void;clearCart:()=>void;language:Language;setLanguage:(language:Language)=>void;theme:'light'|'dark';setTheme:(theme:'light'|'dark')=>void;t:(key:string)=>string;notify:(message:string)=>void;joinPost:(postId:string)=>void;leavePost:(postId:string)=>void}
+interface AppState{user:User|null;authLoading:boolean;authError:string;refreshUser:()=>Promise<void>;cart:CartItem[];addItem:(dish:CartDish)=>void;updateQuantity:(dishId:string,quantity:number)=>void;clearCart:()=>void;language:Language;setLanguage:(language:Language)=>void;theme:'light'|'dark';setTheme:(theme:'light'|'dark')=>void;t:(key:string)=>string;notify:(message:string)=>void;joinPost:(postId:string)=>void;leavePost:(postId:string)=>void}
 const Context=createContext<AppState|null>(null);
 function preference(key:string){try{return localStorage.getItem(key);}catch{return null;}}
 function storePreference(key:string,value:string){try{localStorage.setItem(key,value);}catch{/* Preferences remain usable for this session. */}}
 export function AppProvider({children}:{children:ReactNode}){
- const navigate=useNavigate();const queryClient=useQueryClient();
+ const queryClient=useQueryClient();
  const [user,setUser]=useState<User|null>(null);
  const [authLoading,setAuthLoading]=useState(true);
  const [authError,setAuthError]=useState('');
@@ -29,7 +28,7 @@ export function AppProvider({children}:{children:ReactNode}){
  const [language,changeLanguage]=useState<Language>(()=>(['ru','uz','en'].includes(preference('uzbite-language')??'')?preference('uzbite-language'):'ru') as Language);
  const [theme,changeTheme]=useState<'light'|'dark'>(()=>preference('uzbite-theme')==='dark'?'dark':'light');
  const [toast,setToast]=useState('');
- const [pending,setPending]=useState<{dish:CartDish;openOrders:boolean}|null>(null);
+ const [pending,setPending]=useState<CartDish|null>(null);
  const t=(key:string)=>translate(key,language);
  const applyIdentity=useCallback((next:User|null)=>{
   if(currentUser.current?.id!==next?.id){
@@ -79,8 +78,9 @@ export function AppProvider({children}:{children:ReactNode}){
    }).finally(()=>{recovery=undefined;});
   };
   socket.on('connect',()=>{recoveryAttempted=false;for(const postId of postRooms.current)socket.emit('post:join',postId);sync();});
-  socket.on('order:updated',sync);socket.on('payment:updated',sync);socket.on('notification',sync);
-  socket.on('comment:created',()=>void queryClient.invalidateQueries({queryKey:['comments']}));
+  socket.on('order:updated',sync);socket.on('order:reviewed',sync);socket.on('payment:updated',sync);socket.on('notification',sync);
+  const syncComments=({postId}:{postId:string})=>void queryClient.invalidateQueries({queryKey:['comments',postId]});
+  socket.on('comment:created',syncComments);socket.on('comment:updated',syncComments);socket.on('comment:deleted',syncComments);
   socket.on('disconnect',reason=>{if(reason==='io server disconnect')recover();});
   socket.on('connect_error',error=>{if(error.message==='Unauthorized')recover();});
   return()=>{active=false;if(retryTimer)clearTimeout(retryTimer);socket.removeAllListeners();socket.disconnect();if(socketRef.current===socket)socketRef.current=null;};
@@ -93,16 +93,20 @@ export function AppProvider({children}:{children:ReactNode}){
    catch(error){if(currentUser.current?.id===ownerId)setToast(friendlyError(error));}
   });
  }
- function addItem(dish:CartDish,openOrders=false){
-  if(cart.length&&cart[0].restaurantId!==dish.restaurantId){setPending({dish,openOrders});return;}
-  setCart(items=>{const existing=items.find(item=>item.dishId===dish.id);return existing?items.map(item=>item.dishId===dish.id?{...item,quantity:Math.min(99,item.quantity+1)}:item):[...items,{dishId:dish.id,restaurantId:dish.restaurantId,name:dish.name,price:dish.price,imageUrl:dish.imageUrl,quantity:1}];});
-  if(openOrders)navigate('/orders');else setToast(t('added'));
+ function addItem(dish:CartDish){
+  if(cart.length&&cart[0].restaurantId!==dish.restaurantId){setPending(dish);return;}
+  setCart(items=>{
+   if(items.some(item=>item.dishId===dish.id))return items;
+   return [...items,{dishId:dish.id,restaurantId:dish.restaurantId,name:dish.name,price:dish.price,imageUrl:dish.imageUrl,quantity:1}];
+  });
+  setToast(t('added'));
  }
  function replaceCart(){
   if(!pending)return;
-  const{dish,openOrders}=pending;
-  setCart([{dishId:dish.id,restaurantId:dish.restaurantId,name:dish.name,price:dish.price,imageUrl:dish.imageUrl,quantity:1}]);
-  setPending(null);if(openOrders)navigate('/orders');
+  const{ id,restaurantId,name,price,imageUrl }=pending;
+  setCart([{dishId:id,restaurantId,name,price,imageUrl,quantity:1}]);
+  setPending(null);
+  setToast(t('added'));
  }
  return <Context.Provider value={{user,authLoading,authError,refreshUser,cart,addItem,updateQuantity:(id,quantity)=>setCart(items=>quantity<=0?items.filter(item=>item.dishId!==id):items.map(item=>item.dishId===id?{...item,quantity:Math.min(99,quantity)}:item)),clearCart:()=>setCart([]),language,setLanguage:value=>{changeLanguage(value);updateSettings({language:value});},theme,setTheme:value=>{changeTheme(value);updateSettings({theme:value});},t,notify:setToast,joinPost,leavePost}}>
   {children}

@@ -1,19 +1,150 @@
-import {useEffect,useState} from 'react';
-import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
-import type {Comment} from '@uzbite/shared';
-import {api,friendlyError} from '../lib/api';
-import {useApp} from '../context/AppContext';
-import {Modal,EmptyState,ErrorState} from './UI';
-import {Icon} from './icons/Icon';
-import type {PaginatedCollection} from '../lib/pagination';
-export function CommentsSheet({postId,onClose}:{postId:string;onClose:()=>void}){
- const{t,language,notify,joinPost,leavePost}=useApp();const client=useQueryClient();const[text,setText]=useState('');const[page,setPage]=useState(1);const[reply,setReply]=useState<Comment|null>(null);
- useEffect(()=>{joinPost(postId);return()=>leavePost(postId);},[postId,joinPost,leavePost]);
- const result=useQuery({queryKey:['comments',postId,page],queryFn:async()=>(await api.get<PaginatedCollection<Comment>>(`/posts/${postId}/comments`,{params:{page,pageSize:12}})).data,refetchInterval:30000});
- const mutation=useMutation({mutationFn:()=>api.post(`/posts/${postId}/comments`,{text,parentId:reply?.id}),onSuccess:()=>{setText('');setReply(null);setPage(1);void client.invalidateQueries({queryKey:['comments',postId]});void client.invalidateQueries({queryKey:['feed']});},onError:e=>notify(friendlyError(e))});
- const comments=result.data?.data??[];const roots=comments.filter(c=>!c.parentId);const rows=roots.length?roots:comments;
- function row(c:Comment,nested=false){return <div key={c.id} className={`flex gap-3 py-4 ${nested?'ml-10 border-l border-[var(--border)] pl-4':''}`}><div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--soft)] text-sm font-bold text-brand">{c.user.avatarUrl?<img src={c.user.avatarUrl} alt="" className="h-full w-full object-cover"/>:c.user.name.slice(0,1)}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-xs"><strong>{c.user.name}</strong><time className="text-[var(--muted)]">{new Date(c.createdAt).toLocaleString(language,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time></div><p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed">{c.text}</p><button onClick={()=>setReply({...c,id:c.parentId??c.id})} className="mt-2 text-xs font-semibold text-[var(--muted)] hover:text-brand">{t('reply')}</button></div></div>;}
- return <Modal title={t('comments')} onClose={onClose}><div className="min-h-60 flex-1 overflow-y-auto px-5">{result.isPending?<div className="skeleton my-6 h-24"/>:result.isError?<ErrorState message={friendlyError(result.error)} retry={()=>void result.refetch()}/>:!comments.length?<EmptyState icon="comments" title={t('empty')}/>:rows.map(c=><div key={c.id}>{row(c)}{(c.replies??comments.filter(r=>r.parentId===c.id)).map(r=>row(r,true))}</div>)}<div className="my-4 flex justify-center gap-3">{page>1&&<button className="button-secondary" onClick={()=>setPage(p=>p-1)}><Icon name="back" size={16}/>{page-1}</button>}{result.data?.pagination.hasMore&&<button className="button-secondary" onClick={()=>setPage(p=>p+1)}>{t('loadMore')}<Icon name="arrow" size={16}/></button>}</div></div><form onSubmit={e=>{e.preventDefault();if(text.trim())mutation.mutate();}} className="safe-bottom border-t border-[var(--border)] p-5">{reply&&<div className="mb-2 flex items-center justify-between text-xs text-brand"><span>{t('reply')} · {reply.user.name}</span><button type="button" aria-label={t('cancel')} onClick={()=>setReply(null)}><Icon name="close" size={15}/></button></div>}<div className="flex items-center gap-2"><input className="input" value={text} maxLength={2000} aria-label={t('commentPlaceholder')} placeholder={t('commentPlaceholder')} onChange={e=>setText(e.target.value)}/><button className="button-primary h-12 w-12 shrink-0 p-0" disabled={!text.trim()||mutation.isPending} aria-label={t('send')}><Icon name="arrow" size={20}/></button></div></form></Modal>;
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { commentOverflowIndex, type Comment, type RestaurantReview, type RestaurantSummary } from '@uzbite/shared';
+import { api, friendlyError } from '../lib/api';
+import type { PaginatedCollection } from '../lib/pagination';
+import { useApp } from '../context/AppContext';
+import { FormError, useCopy } from './AccountPrimitives';
+import { RestaurantReviews } from './RestaurantReviews';
+import { EmptyState, ErrorState, Modal } from './UI';
+import { CharacterLimitTextarea } from './CharacterLimitTextarea';
+import { Icon } from './icons/Icon';
+
+type CommentInput = { text: string; parentId?: string; editingId?: string };
+type Reply = { id: string; author: string };
+
+export function CommentsSheet({ postId, restaurant, onClose }: { postId: string; restaurant: Pick<RestaurantSummary, 'id' | 'name'>; onClose: () => void }) {
+  const { t, user, language, joinPost, leavePost } = useApp();
+  const c = useCopy();
+  const client = useQueryClient();
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const [tab, setTab] = useState<'comments' | 'reviews'>('comments');
+  const [draft, setDraft] = useState('');
+  const [editText, setEditText] = useState('');
+  const [page, setPage] = useState(1);
+  const [reply, setReply] = useState<Reply | null>(null);
+  const [editing, setEditing] = useState<Comment | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const commentsUrl = `/posts/${encodeURIComponent(postId)}/comments`;
+  const result = useQuery({
+    queryKey: ['comments', postId, page],
+    queryFn: async ({ signal }) => (await api.get<PaginatedCollection<Comment>>(commentsUrl, { params: { page, pageSize: 12 }, signal })).data,
+    enabled: tab === 'comments', refetchInterval: 30000,
+  });
+  const reviews = useQuery({
+    queryKey: ['restaurant', restaurant.id],
+    queryFn: async ({ signal }) => (await api.get<{ data: { reviews: RestaurantReview[] } }>(`/restaurants/${encodeURIComponent(restaurant.id)}`, { signal })).data.data,
+    enabled: tab === 'reviews',
+  });
+  useEffect(() => { joinPost(postId); return () => leavePost(postId); }, [postId, joinPost, leavePost]);
+
+  function refreshComments(countChanged: boolean) {
+    void client.invalidateQueries({ queryKey: ['comments', postId] });
+    if (countChanged) {
+      void client.invalidateQueries({ queryKey: ['feed'] });
+      void client.invalidateQueries({ queryKey: ['post', postId] });
+    }
+  }
+
+  const save = useMutation({
+    mutationFn: async ({ text, editingId, parentId }: CommentInput) => {
+      if (editingId) await api.patch(`${commentsUrl}/${encodeURIComponent(editingId)}`, { text });
+      else await api.post(commentsUrl, { text, parentId });
+    },
+    onSuccess: (_response, { editingId }) => {
+      if (editingId) { setEditing(null); setEditText(''); }
+      else { setDraft(''); setReply(null); setPage(1); }
+      refreshComments(!editingId);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (item: Comment) => api.delete(`${commentsUrl}/${encodeURIComponent(item.id)}`),
+    onSuccess: (_response, item) => {
+      setConfirmDelete(null);
+      if (editing?.id === item.id) { setEditing(null); setEditText(''); }
+      if (reply?.id === item.id) setReply(null);
+      if (!item.parentId && page > 1 && result.data?.data.length === 1) setPage(page - 1);
+      refreshComments(true);
+    },
+  });
+  const text = editing ? editText : draft;
+  const canSubmit = Boolean(text.trim()) && commentOverflowIndex(text) === undefined && !save.isPending && !remove.isPending;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (canSubmit) save.mutate({ text, editingId: editing?.id, parentId: reply?.id });
+  }
+
+  function row(item: Comment, nested = false) {
+    const own = item.user.id === user?.id;
+    const actionDisabled = save.isPending || remove.isPending;
+    return <article className={`comment-row${nested ? ' comment-row--reply' : ''}`}>
+      <div className="comment-avatar">{item.user.avatarUrl ? <img src={item.user.avatarUrl} alt=""/> : item.user.name.slice(0, 1)}</div>
+      <div className="min-w-0 flex-1">
+        <div className="comment-meta">
+          <strong>{item.user.name}</strong>
+          <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>
+          {item.updatedAt && item.updatedAt > item.createdAt && <span>{c('Изменён', 'Tahrirlangan', 'Edited')}</span>}
+        </div>
+        <p className="comment-text">{item.text}</p>
+        <div className="comment-actions">
+          <button type="button" disabled={actionDisabled} onClick={() => {
+            save.reset(); setEditing(null); setReply({ id: item.parentId ?? item.id, author: item.user.name }); composer.current?.focus();
+          }}>{t('reply')}</button>
+          {own && <>
+            <button type="button" disabled={actionDisabled} onClick={() => {
+              save.reset(); setEditing(item); setEditText(item.text); composer.current?.focus();
+            }}><Icon name="edit" size={14}/>{c('Изменить', 'Tahrirlash', 'Edit')}</button>
+            <button type="button" disabled={actionDisabled} onClick={() => { remove.reset(); setConfirmDelete(item.id); }}>
+              <Icon name="trash" size={14}/>{c('Удалить', 'O‘chirish', 'Delete')}
+            </button>
+          </>}
+        </div>
+        {confirmDelete === item.id && <div className="comment-delete">
+          <p>{c('Удалить этот комментарий?', 'Bu izoh o‘chirilsinmi?', 'Delete this comment?')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="button-secondary" disabled={remove.isPending} onClick={() => setConfirmDelete(null)}>{t('cancel')}</button>
+            <button type="button" className="food-primary" disabled={remove.isPending} onClick={() => remove.mutate(item)}>{c('Удалить', 'O‘chirish', 'Delete')}</button>
+          </div>
+          <FormError message={remove.error ? friendlyError(remove.error) : ''}/>
+        </div>}
+      </div>
+    </article>;
+  }
+
+  return <Modal title={c('Обсуждение', 'Muhokama', 'Discussion')} onClose={onClose}>
+    <div className="comments-tabs" role="group" aria-label={c('Вид обсуждения', 'Muhokama ko‘rinishi', 'Discussion view')}>
+      <button type="button" aria-pressed={tab === 'comments'} onClick={() => setTab('comments')}><Icon name="comments" size={18}/>{t('comments')}</button>
+      <button type="button" aria-pressed={tab === 'reviews'} onClick={() => setTab('reviews')}><Icon name="star" size={18}/>{t('reviews')}</button>
+    </div>
+    {tab === 'reviews' ? <div className="comments-scroll">
+      <h3 className="mb-3 text-sm font-bold">{restaurant.name}</h3>
+      {reviews.isPending ? <div className="skeleton h-24" aria-busy="true"/> : reviews.isError
+        ? <ErrorState message={friendlyError(reviews.error)} retry={() => void reviews.refetch()}/>
+        : <RestaurantReviews reviews={reviews.data.reviews}/>}
+    </div> : <>
+      <div className="comments-scroll">
+        {result.isPending ? <div className="skeleton h-24" aria-busy="true"/> : result.isError
+          ? <ErrorState message={friendlyError(result.error)} retry={() => void result.refetch()}/>
+          : result.data.data.length === 0 ? <EmptyState icon="comments" title={c('Пока нет комментариев', 'Hozircha izohlar yo‘q', 'No comments yet')}/>
+          : result.data.data.map(item => <div key={item.id} className="comment-thread">{row(item)}{item.replies?.map(child => <div key={child.id}>{row(child, true)}</div>)}</div>)}
+        {(page > 1 || result.data?.pagination.hasMore) && <div className="my-3 flex justify-center gap-3">
+          {page > 1 && <button type="button" className="button-secondary" onClick={() => setPage(page - 1)}><Icon name="back" size={16}/>{page - 1}</button>}
+          {result.data?.pagination.hasMore && <button type="button" className="button-secondary" onClick={() => setPage(page + 1)}>{t('loadMore')}<Icon name="arrow" size={16}/></button>}
+        </div>}
+      </div>
+      <form onSubmit={submit} className="comment-composer safe-bottom">
+        {(editing || reply) && <div className="comment-composer-mode">
+          <span>{editing ? c('Редактирование комментария', 'Izohni tahrirlash', 'Editing comment') : `${t('reply')} · ${reply?.author}`}</span>
+          <button type="button" aria-label={t('cancel')} disabled={save.isPending} onClick={() => {
+            save.reset(); if (editing) { setEditing(null); setEditText(''); } else setReply(null);
+          }}><Icon name="close" size={16}/></button>
+        </div>}
+        <FormError message={save.error ? friendlyError(save.error) : ''}/>
+        <CharacterLimitTextarea inputRef={composer} rows={2} value={text} onValueChange={editing ? setEditText : setDraft}
+          aria-label={t('commentPlaceholder')} placeholder={t('commentPlaceholder')} disabled={save.isPending}
+          actions={<button type="submit" className="food-primary" disabled={!canSubmit}>{editing ? c('Сохранить', 'Saqlash', 'Save') : t('send')}</button>}/>
+      </form>
+    </>}
+  </Modal>;
 }
-
-

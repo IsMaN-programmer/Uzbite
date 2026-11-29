@@ -43,6 +43,7 @@ const errorMessages: Record<string, ErrorCopy> = {
  ADDRESS_REQUIRED: ['Выберите сохранённый адрес доставки.', 'Saqlangan yetkazish manzilini tanlang.', 'Please choose a saved delivery address.'],
  INVALID_REPLY: ['Ответ должен относиться к комментарию этой публикации.', 'Javob shu postning izohiga tegishli bo‘lishi kerak.', 'A reply must belong to a comment on this post.'],
  REVIEW_NOT_ALLOWED: ['Оставить отзыв можно только после доставки вашего заказа.', 'Faqat o‘z buyurtmangiz yetkazilgandan keyin fikr qoldirish mumkin.', 'You can review your order after it has been delivered.'],
+ ORDER_REVIEW_REQUIRED: ['Поставьте оценку доставленному заказу, чтобы оформить следующий.', 'Keyingi buyurtma uchun yetkazilgan buyurtmani baholang.', 'Rate your delivered order to place the next one.'],
  ACTIVE_ORDER_EXISTS: ['У вас уже есть активный заказ. Дождитесь его завершения.', 'Sizda faol buyurtma mavjud. U tugashini kuting.', 'You already have an active order. Please wait for it to be completed.'],
  CARD_UNAVAILABLE: ['Оплата картой для этого ресторана не настроена.', 'Bu restoran uchun karta to‘lovi sozlanmagan.', 'Card payment is not configured for this restaurant.'],
  INVALID_RECEIPT: ['Чек не найден или уже используется в другом заказе.', 'Chek topilmadi yoki boshqa buyurtmada ishlatilgan.', 'The receipt was not found or has already been used.'],

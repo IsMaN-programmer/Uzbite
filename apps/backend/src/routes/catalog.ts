@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { FEED_DISH_QUERY_MAX } from '@uzbite/shared';
 import { db } from '../config/database.js';
 import { assert } from '../utils/errors.js';
 import { jsonValue } from '../utils/serialize.js';
@@ -11,8 +13,18 @@ import { paginationSchema, pageMetadata } from '../utils/pagination.js';
 import { notificationDto } from '../services/notifications.js';
 import { deliveryAddressForUser, deliveryEstimateFor } from '../services/delivery.js';
 import { discoverRestaurants, discoveryQuery } from '../services/restaurant-discovery.js';
+import { matchFeedDishVideo, parseFeedDishQuery } from '../services/feed-dish-matching.js';
+import { commentSchema } from '../utils/validators.js';
 
 export const catalogRouter = Router();
+const feedDishSearchBody = z.object({ query: z.string().trim().min(1).max(FEED_DISH_QUERY_MAX) }).strict();
+const feedPost = {
+  media: { some: { type: 'VIDEO', url: { not: '' } } },
+  OR: [
+    { media: { some: { type: 'IMAGE', url: { not: '' } } } },
+    { dish: { imageUrl: { not: '' } } },
+  ],
+} satisfies Prisma.PostWhereInput;
 catalogRouter.get('/restaurants', async (req, res) => {
   const input = discoveryQuery.parse(req.query);
   const userId = req.user?.id;
@@ -34,9 +46,37 @@ catalogRouter.get('/restaurants/:id', async (req, res) => {
 catalogRouter.get('/feed', async (req, res) => {
   const { page, pageSize } = paginationSchema.parse(req.query);
   const following = req.query.following === 'true';
-  const where = following ? { restaurant: { follows: { some: { userId: req.user?.id ?? '__guest__' } } } } : {};
+  const where = { ...feedPost, ...(following ? { restaurant: { follows: { some: { userId: req.user?.id ?? '__guest__' } } } } : {}) };
   const [items, total] = await Promise.all([db.post.findMany({ where, include: postInclude(req.user?.id), orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }), db.post.count({ where })]);
   res.json({ data: jsonValue({ items: items.map(postDto), page, pageSize, total, hasMore: page * pageSize < total }) });
+});
+catalogRouter.post('/feed/dish-search', requireAuth, rateLimit('feed-dish-search', 60, 300), async (req, res) => {
+  const { query } = feedDishSearchBody.parse(req.body);
+  const phrase = parseFeedDishQuery(query);
+  if (!phrase.terms.length) {
+    res.json({ data: null });
+    return;
+  }
+
+  const dishes = await db.dish.findMany({
+    where: { isAvailable: true, restaurant: { isOpen: true }, posts: { some: feedPost } },
+    select: {
+      name: true,
+      description: true,
+      price: true,
+      category: { select: { name: true } },
+      posts: { where: feedPost, select: { id: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
+    },
+    orderBy: { id: 'asc' },
+  });
+  const match = matchFeedDishVideo(phrase, dishes.flatMap(({ posts, category, price, name, description }) =>
+    posts[0] ? [{ postId: posts[0].id, name, description, category: category.name, price: price.toNumber() }] : []
+  ));
+  const post = match && await db.post.findFirst({
+    where: { id: match.postId, ...feedPost, restaurant: { isOpen: true }, dish: { isAvailable: true } },
+    include: postInclude(req.user?.id),
+  });
+  res.json({ data: post && match ? jsonValue({ post: postDto(post), kind: match.kind }) : null });
 });
 catalogRouter.get('/posts/:id', async (req, res) => {
   const post = await db.post.findUnique({ where: { id: req.params.id as string }, include: postInclude(req.user?.id) });
@@ -71,7 +111,7 @@ catalogRouter.get('/posts/:id/comments', async (req, res) => {
   res.json({ data: items, pagination: pageMetadata(page, pageSize, total) });
 });
 catalogRouter.post('/posts/:id/comments', requireAuth, rateLimit('comments', 30, 300), async (req, res) => {
-  const { text, parentId } = z.object({ text: z.string().trim().min(1).max(2000), parentId: z.string().max(100).optional() }).strict().parse(req.body);
+  const { text, parentId } = z.object({ text: commentSchema.min(1), parentId: z.string().min(1).max(100).optional() }).strict().parse(req.body);
   const postId = req.params.id as string;
   assert(await db.post.findUnique({ where: { id: postId }, select: { id: true } }), 404, 'NOT_FOUND', 'Публикация не найдена');
   const parent = parentId ? await db.comment.findUnique({ where: { id: parentId } }) : null;
@@ -86,11 +126,28 @@ catalogRouter.post('/posts/:id/comments', requireAuth, rateLimit('comments', 30,
   ioEvent(`post:${postId}`, 'comment:created', { postId, comment });
   res.status(201).json({ data: comment });
 });
+catalogRouter.patch('/posts/:id/comments/:commentId', requireAuth, rateLimit('comments', 30, 300), async (req, res) => {
+  const { text } = z.object({ text: commentSchema.min(1) }).strict().parse(req.body);
+  const postId = req.params.id as string;
+  const comment = await db.comment.update({
+    where: { id: req.params.commentId as string, postId, userId: req.user!.id },
+    data: { text }, include: { user: { select: commentUserSelect } },
+  });
+  ioEvent(`post:${postId}`, 'comment:updated', { postId, comment });
+  res.json({ data: comment });
+});
+catalogRouter.delete('/posts/:id/comments/:commentId', requireAuth, rateLimit('comments', 30, 300), async (req, res) => {
+  const postId = req.params.id as string;
+  const comment = await db.comment.delete({ where: { id: req.params.commentId as string, postId, userId: req.user!.id } });
+  ioEvent(`post:${postId}`, 'comment:deleted', { postId, commentId: comment.id });
+  res.json({ data: { deleted: true } });
+});
 catalogRouter.post('/restaurants/:id/reviews', requireAuth, rateLimit('reviews', 20, 3600), async (req, res) => {
-  const input = z.object({ orderId: z.string().min(1).max(100), rating: z.number().int().min(1).max(5), text: z.string().trim().min(3).max(2000) }).strict().parse(req.body);
+  const input = z.object({ orderId: z.string().min(1).max(100), rating: z.number().int().min(1).max(5), text: commentSchema.default('') }).strict().parse(req.body);
   const order = await db.order.findUnique({ where: { id: input.orderId } });
   assert(order && order.userId === req.user!.id && order.restaurantId === req.params.id, 404, 'NOT_FOUND', 'Заказ не найден');
   assert(order.status === 'DELIVERED', 403, 'REVIEW_NOT_ALLOWED', 'Оставить отзыв можно только после доставки заказа');
   const review = await db.review.create({ data: { ...input, userId: req.user!.id, restaurantId: order.restaurantId }, include: { user: { select: commentUserSelect } } });
+  ioEvent(`user:${order.userId}`, 'order:reviewed', { orderId: order.id, restaurantId: order.restaurantId });
   res.status(201).json({ data: { ...review, verified: true } });
 });

@@ -182,6 +182,10 @@ model Dish {
   volumeMl     Int?
   piecesPerPortion Int?
   diameterCm   Int?
+  caloriesKcal Int?
+  proteinGrams Decimal?           @db.Decimal(7, 2)
+  fatGrams     Decimal?           @db.Decimal(7, 2)
+  carbsGrams   Decimal?           @db.Decimal(7, 2)
   imageUrl     String
   isAvailable  Boolean            @default(true)
   createdAt    DateTime           @default(now())
@@ -251,7 +255,7 @@ model Comment {
   updatedAt DateTime  @updatedAt
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
   replies   Comment[] @relation("CommentReplies")
 
   @@index([postId, createdAt])

@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "UzBite",
+    "slug": "uzbite-customer",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "icon": "./assets/icon.png",
+    "newArchEnabled": false,
+    "android": {
+      "package": "uz.uzbite.customer",
+      "versionCode": 1,
+      "allowBackup": false,
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}

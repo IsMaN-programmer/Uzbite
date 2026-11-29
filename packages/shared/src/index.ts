@@ -80,6 +80,11 @@ export interface Dish {
   volumeMl: number | null;
   piecesPerPortion: number | null;
   diameterCm: number | null;
+  /** Nutritional values for one serving, when provided by the restaurant. */
+  caloriesKcal?: number | null;
+  proteinGrams?: number | null;
+  fatGrams?: number | null;
+  carbsGrams?: number | null;
   imageUrl: string;
   isAvailable: boolean;
 }
@@ -104,14 +109,53 @@ export interface Post {
   commentCount: number;
   isLiked: boolean;
 }
+export const FEED_DISH_QUERY_MAX = 240;
+export type FeedDishMatch = 'exact' | 'near-price' | 'similar';
+export interface FeedDishSearchResult { post: Post; kind: FeedDishMatch }
+
+export const COMMENT_CHARACTER_LIMIT = 250;
+const characterSegmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : undefined;
+
+export function* commentCharacters(text: string) {
+  if (!characterSegmenter) {
+    yield* text;
+    return;
+  }
+  for (const { segment } of characterSegmenter.segment(text)) yield segment;
+}
+
+export function countCommentCharacters(text: string) {
+  return Array.from(commentCharacters(text)).length;
+}
+
+export function commentOverflowIndex(text: string) {
+  let count = 0;
+  let index = 0;
+  for (const character of commentCharacters(text)) {
+    if (count === COMMENT_CHARACTER_LIMIT) return index;
+    count++;
+    index += character.length;
+  }
+}
+
 export interface Comment {
   id: string;
   postId: string;
   parentId: string | null;
   text: string;
   createdAt: string;
+  updatedAt?: string;
   user: PublicUser;
   replies?: Comment[];
+}
+export interface RestaurantReview {
+  id: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+  user: Pick<PublicUser, 'name'>;
 }
 export interface OrderItem {
   id: string;

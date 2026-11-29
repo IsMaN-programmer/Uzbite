@@ -2,6 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { io, type Socket } from 'socket.io-client';
+import { COMMENT_CHARACTER_LIMIT, type Page, type Post } from '@uzbite/shared';
 import { db } from '../apps/backend/src/config/database.js';
 import { updateOrderState } from '../apps/backend/src/services/order-status.js';
 import { ApiError } from '../apps/backend/src/utils/errors.js';
@@ -19,8 +20,8 @@ class BrowserSession {
   async request(method: string, path: string, body?: unknown) {
     const response = await fetch(`${base}/api${path}`, { method, headers: { Origin: origin, Cookie: this.cookieHeader(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(method === 'GET' ? {} : { 'X-CSRF-Token': this.csrf }) }, body: body === undefined ? undefined : JSON.stringify(body) });
     for (const cookie of response.headers.getSetCookie()) { const [pair] = cookie.split(';'); const index = pair!.indexOf('='); this.cookies.set(pair!.slice(0, index), pair!.slice(index + 1)); }
-    const payload = await response.json() as { data?: unknown; error?: { code: string; message: string }; pagination?: { page: number; pageSize: number; total: number; hasMore: boolean }; unreadCount?: number };
-    return { status: response.status, data: payload.data, error: payload.error, pagination: payload.pagination, unreadCount: payload.unreadCount };
+    const payload = await response.json() as { data?: unknown; error?: { code: string; message: string }; pagination?: { page: number; pageSize: number; total: number; hasMore: boolean }; unreadCount?: number; requiredReview?: { id: string } | null };
+    return { status: response.status, ...payload };
   }
   async init() { const response = await this.request('GET', '/auth/csrf'); assert.equal(response.status, 200); this.csrf = (response.data as { csrfToken: string }).csrfToken; }
 }
@@ -55,7 +56,7 @@ test('Authentication: registration, safe role assignment, wrong password, refres
   assert.equal(minimal.status,201); const minimalId=(minimal.data as Json).id as string;
   try {
     assert.equal((minimal.data as Json).email,simpleEmail);
-    assert.match((minimal.data as Json).username as string, /^user_[a-f0-9]{20}$/);
+    assert.match((minimal.data as Json).username as string, /^user_[a-f0-9]{8}$/);
     assert.equal((minimal.data as Json).name,(minimal.data as Json).username);
     assert.equal((minimal.data as Json).usernameChangedAt,null);
     assert.equal((await simple.request('POST', '/auth/register', { email: simpleEmail.toUpperCase(), password })).status, 409);
@@ -124,12 +125,17 @@ test('Catalog searches restaurants, dishes and categories with real media; profi
   assert.ok(gallery.every(url => typeof url === 'string' && url.startsWith('/images/uzbite/')));
   assert.equal(((detail.data as Json).addressText as string).includes('демонстрационная точка'), false);
   const feed = await alice.request('GET', '/feed'); assert.equal(feed.status, 200);
-  assert.ok((feed.data as { items: { media: unknown[] }[] }).items.every(post => post.media.length));
+  const feedPosts = feed.data as Page<Post>;
+  assert.ok(feedPosts.items.some(post => post.id === 'post-rest-basilico'));
+  assert.ok(feedPosts.items.every(post => post.media.some(media => media.type === 'VIDEO') && (post.media.some(media => media.type === 'IMAGE') || post.dish?.imageUrl)));
+  assert.ok(!feedPosts.items.some(post => post.id === 'post-rest-osh'));
+  assert.equal((await alice.request('GET', '/posts/post-rest-osh')).status, 200);
   const pastaPost = await alice.request('GET', '/posts/post-rest-basilico');
   assert.equal(pastaPost.status, 200);
   const pasta = (pastaPost.data as { dish: Json }).dish;
   assert.equal(pasta.weightGrams, 300);
   assert.equal(pasta.catalogCategory, 'FOREIGN');
+  assert.deepEqual([pasta.caloriesKcal, pasta.proteinGrams, pasta.fatGrams, pasta.carbsGrams], [446, 18, 14, 62]);
   const samsa = ((detail.data as Json).dishes as Json[]).find(dish => dish.id === 'dish-samsa');
   assert.equal(samsa?.piecesPerPortion, 2);
   const opened = await alice.request('GET', '/restaurants?open=true');
@@ -180,10 +186,41 @@ test('Likes, replies, follows persist and verified reviews require a delivered o
   assert.equal((await bob.request('POST', '/posts/post-rest-osh/comments', { text: 'Agreed', parentId: firstCommentId })).status, 201);
   const comments = await alice.request('GET', '/posts/post-rest-osh/comments'); assert.ok((comments.data as { replies: unknown[] }[]).some(comment => comment.replies.length));
   assert.equal((await alice.request('PUT', '/restaurants/rest-osh/follow', { following: true })).status, 200);
-  const following = await alice.request('GET', '/feed?following=true'); assert.ok((following.data as { items: unknown[] }).items.length > 0);
+  assert.equal((await alice.request('PUT', '/restaurants/rest-basilico/follow', { following: true })).status, 200);
+  const following = await alice.request('GET', '/feed?following=true');
+  assert.equal(following.status, 200);
+  assert.deepEqual((following.data as Page<Post>).items.map(post => post.id), ['post-rest-basilico']);
   assert.equal((await alice.request('PUT', '/restaurants/rest-osh/follow', { following: false })).status, 200);
+  assert.equal((await alice.request('PUT', '/restaurants/rest-basilico/follow', { following: false })).status, 200);
   assert.equal((await alice.request('GET', '/feed?following=true')).status, 200);
   assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', { orderId: 'nonexistent', rating: 5, text: 'Fake review' })).status, 404);
+});
+test('Comments and replies can be edited and removed only by their author, and replies survive deletion of the parent', async () => {
+  const endpoint = '/posts/post-rest-basilico/comments';
+  const atLimit = 'я'.repeat(COMMENT_CHARACTER_LIMIT);
+  assert.equal((await alice.request('POST', endpoint, { text: atLimit + 'а' })).status, 400);
+  const parent = await alice.request('POST', endpoint, { text: 'Original comment' });
+  assert.equal(parent.status, 201);
+  const parentId = (parent.data as Json).id as string;
+  const target = `${endpoint}/${parentId}`;
+  const reply = await bob.request('POST', endpoint, { text: 'Original reply', parentId });
+  assert.equal(reply.status, 201);
+  const replyId = (reply.data as Json).id as string;
+  assert.equal((await bob.request('PATCH', target, { text: 'Not mine' })).status, 404);
+  assert.equal((await bob.request('DELETE', target)).status, 404);
+  assert.equal((await alice.request('PATCH', '/posts/post-rest-osh/comments/' + parentId, { text: 'Wrong post' })).status, 404);
+  assert.equal((await alice.request('PATCH', target, { text: atLimit + 'а' })).status, 400);
+  const edited = await alice.request('PATCH', target, { text: atLimit });
+  assert.equal(edited.status, 200);
+  assert.equal((edited.data as Json).text, atLimit);
+  assert.equal((await bob.request('PATCH', `${endpoint}/${replyId}`, { text: 'Edited reply' })).status, 200);
+  assert.equal((await alice.request('DELETE', target)).status, 200);
+  const list = (await alice.request('GET', endpoint)).data as Json[];
+  assert.ok(!list.some(item => item.id === parentId));
+  const kept = list.find(item => item.id === replyId);
+  assert.equal(kept?.parentId, null);
+  assert.equal(kept?.text, 'Edited reply');
+  assert.equal((await bob.request('DELETE', `${endpoint}/${replyId}`)).status, 200);
 });
 test('Saved addresses: ownership, one default, editing and deletion', async () => {
   const input = { latitude: 41.31, longitude: 69.28, addressText: 'User entered test address, Tashkent', label: 'Test home' };
@@ -266,7 +303,7 @@ test('Checkout accepts a small order and keeps the courier note in its own addre
   const quoted = quote.data as { subtotal: number; total: number; deliveryFee: number; restaurant: { minOrder: number } };
   assert.ok(quoted.subtotal < quoted.restaurant.minOrder, 'The fixture must be below the former order minimum');
   const input = { items, addressId: savedId, recipientName: 'Courier Note Test', recipientPhone: '+998901234567', paymentMethod: 'CASH', comment: '  Call at the entrance  ' };
-  assert.equal((await bob.request('POST', '/orders', { ...input, comment: 'x'.repeat(501) })).status, 400);
+  assert.equal((await bob.request('POST', '/orders', { ...input, comment: 'x'.repeat(COMMENT_CHARACTER_LIMIT + 1) })).status, 400);
   const response = await bob.request('POST', '/orders', input);
   assert.equal(response.status, 201);
   const created = response.data as Json;
@@ -376,13 +413,28 @@ test('Invalid parameters and forbidden public status changes are rejected', asyn
   assert.equal((await alice.request('POST', `/orders/${activeOrderId}/status`, { status: 'DELIVERED' })).status, 404);
   assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', { orderId: activeOrderId, rating: 6, text: 'Invalid rating' })).status, 400);
 });
-test('Verified review enforces delivered, owner, uniqueness and updates restaurant rating', async () => {
+test('The latest delivered order requires a star rating before another order can be placed', async () => {
   // Direct DB transition is private test setup, never a user API.
   await db.order.update({ where: { id: activeOrderId }, data: { status: 'DELIVERED' } });
-  const input = { orderId: activeOrderId, rating: 5, text: 'Delivered and verified test review' };
+  const nextOrder = { items: [{ dishId: 'dish-plov', quantity: 1 }], addressId, recipientName: 'Alice Test', recipientPhone: '+998901234567', paymentMethod: 'CASH' };
+  const pending = await alice.request('GET', '/orders?scope=active');
+  assert.equal(pending.requiredReview?.id, activeOrderId);
+  assert.equal((await bob.request('GET', '/orders?scope=active')).requiredReview, null);
+  const blocked = await alice.request('POST', '/orders', nextOrder);
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.error?.code, 'ORDER_REVIEW_REQUIRED');
+  const input = { orderId: activeOrderId, rating: 5 };
   assert.equal((await bob.request('POST', '/restaurants/rest-osh/reviews', input)).status, 404);
-  assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', input)).status, 201);
+  assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', { ...input, rating: 0 })).status, 400);
+  assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', { ...input, text: 'x'.repeat(COMMENT_CHARACTER_LIMIT + 1) })).status, 400);
+  const rating = await alice.request('POST', '/restaurants/rest-osh/reviews', input);
+  assert.equal(rating.status, 201);
+  assert.equal((rating.data as Json).text, '');
   assert.equal((await alice.request('POST', '/restaurants/rest-osh/reviews', input)).status, 409);
+  assert.equal((await alice.request('GET', '/orders?scope=active')).requiredReview, null);
+  const accepted = await alice.request('POST', '/orders', nextOrder);
+  assert.equal(accepted.status, 201);
+  await updateOrderState((accepted.data as Json).id as string, 'CANCELLED');
   const restaurant = await alice.request('GET', '/restaurants/rest-osh'); assert.equal((restaurant.data as Json).rating, 5);
   const ranked = await alice.request('GET', '/restaurants?sort=rating&pageSize=50');
   assert.equal(ranked.status, 200);

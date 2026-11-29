@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { Page, Post, RestaurantSummary } from '@uzbite/shared';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { FeedDishSearchResult, Page, Post, RestaurantSummary } from '@uzbite/shared';
 import { api, friendlyError } from '../lib/api';
 import { allowsNextVideoPreload, selectVisibleReel, type NetworkHint, type ReelVisibility } from '../lib/media';
 import { useApp } from '../context/AppContext';
 import { Icon } from '../components/icons/Icon';
 import { ReelCard } from '../components/ReelCard';
+import { VoiceDishSearch, type VoiceDishSearchHandle } from '../components/VoiceDishSearch';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { useCopy } from '../components/AccountPrimitives';
 import { EmptyState, ErrorState } from '../components/UI';
@@ -15,16 +16,20 @@ type Connection = EventTarget & NetworkHint;
 function connectionHint() { return (navigator as Navigator & { connection?: Connection }).connection; }
 
 export default function FeedPage() {
-  const { t } = useApp();
+  const { t, notify } = useApp();
   const c = useCopy();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const following = params.get('following') === 'true';
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 767px), (max-width: 1023px) and (max-height: 500px)').matches);
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [voiceTarget, setVoiceTarget] = useState<string | null>(null);
   const [allowPreload, setAllowPreload] = useState(() => allowsNextVideoPreload(connectionHint()));
   const feedRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const voiceSearch = useRef<VoiceDishSearchHandle>(null);
   const postId = params.get('post');
   const feed = useInfiniteQuery({
     queryKey: ['feed', following],
@@ -49,6 +54,16 @@ export default function FeedPage() {
     return () => query.removeEventListener('change', update);
   }, []);
   useEffect(() => { feedRef.current?.scrollTo({ top: 0 }); }, [following, postId]);
+  useEffect(() => {
+    if (!voiceTarget || voiceTarget !== postId) return;
+    const reel = feedRef.current?.querySelector<HTMLElement>('[data-reel-id="' + CSS.escape(voiceTarget) + '"]');
+    if (!reel) return;
+    if (mobile) feedRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    else reel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    reel.focus({ preventScroll: true });
+    setActivePostId(voiceTarget);
+    setVoiceTarget(null);
+  }, [mobile, postId, postKey, voiceTarget]);
   useEffect(() => {
     if (!mobile || typeof IntersectionObserver === 'undefined' || !feed.hasNextPage || feed.isFetchingNextPage || feed.isFetchNextPageError || !moreRef.current) return;
     const observer = new IntersectionObserver(entries => {
@@ -100,6 +115,21 @@ export default function FeedPage() {
 
   function clearSharedPost() { const next = new URLSearchParams(params); next.delete('post'); setParams(next, { replace: true }); }
   function changeFeed(value: boolean) { const next = new URLSearchParams(params); next.delete('post'); if (value) next.set('following', 'true'); else next.delete('following'); setParams(next); }
+  function openVoiceSearch() { voiceSearch.current?.open(); }
+  function showVoiceResult({ post, kind }: FeedDishSearchResult) {
+    queryClient.setQueryData(['post', post.id], post);
+    setVoiceTarget(post.id);
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete('following');
+      next.set('post', post.id);
+      return next;
+    });
+    if (kind === 'similar' && post.dish) {
+      const name = post.dish.name;
+      notify(c('Похожее блюдо — ' + name, 'O‘xshash taom — ' + name, 'Similar dish — ' + name));
+    }
+  }
 
   return <section className="feed-page mx-auto w-full max-w-[1040px]">
     <div className="mb-7 hidden items-center justify-between gap-5 md:flex"><h1 className="text-3xl font-bold tracking-tight">{t('home')}</h1><div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1" aria-label={c('Выбор ленты', 'Tasma tanlash', 'Choose a feed')}>{[false, true].map(value => <button key={String(value)} type="button" onClick={() => changeFeed(value)} aria-pressed={following === value} className={['rounded-full px-5 py-2.5 text-xs font-bold transition', following === value ? 'bg-[var(--text)] text-[var(--surface)]' : 'text-[var(--muted)] hover:text-[var(--text)]'].join(' ')}>{t(value ? 'following' : 'feed')}</button>)}</div></div>
@@ -113,10 +143,19 @@ export default function FeedPage() {
       <div ref={feedRef} aria-label={t(following ? 'following' : 'feed')} tabIndex={0} className="feed-viewport mx-auto w-full max-w-[460px]">
         {postId && selected.isPending && <div aria-busy="true" className="feed-placeholder skeleton mb-6 aspect-[9/14.2] w-full rounded-[28px]" />}
         {postId && selected.isError && <div className="mb-6"><ErrorState message={friendlyError(selected.error)} retry={() => void selected.refetch()} /><button type="button" className="button-secondary mt-3 w-full" onClick={clearSharedPost}>{c('Вернуться в ленту', 'Tasmaga qaytish', 'Back to the feed')}<Icon name="back" size={16} /></button></div>}
-        {posts.map((post, index) => <ReelCard key={post.id} post={post} first={index === 0} active={activePostId === post.id} preloadNext={allowPreload && post.id === nextVideoId} onActivate={setActivePostId} audioEnabled={audioEnabled} onEnableAudio={() => setAudioEnabled(true)} />)}
+        {posts.map((post, index) => <ReelCard key={post.id} post={post} first={index === 0} active={!voiceActive && activePostId === post.id} preloadNext={!voiceActive && allowPreload && post.id === nextVideoId} onActivate={setActivePostId} audioEnabled={audioEnabled} onEnableAudio={() => setAudioEnabled(true)} onVoiceSearch={openVoiceSearch}/>)}
         {feed.isPending && !(postId && selected.isPending) && <div aria-busy="true" className="feed-placeholder skeleton aspect-[9/14.2] w-full rounded-[28px]" />}
         {feed.isError && <div className="feed-message"><ErrorState message={friendlyError(feed.error)} retry={() => void feed.refetch()} /></div>}
-        {!feed.isPending && !feed.isError && !posts.length && !(postId && selected.isPending) && <div className="feed-message"><EmptyState icon={following ? 'follow' : 'video'} title={t('noPosts')} description={following ? t('noFollowing') : undefined}><Link to="/search" className="button-primary">{t('explore')}</Link></EmptyState></div>}
+        {!feed.isPending && !feed.isError && !posts.length && !(postId && selected.isPending) && <div className="feed-message">
+          <EmptyState icon={following ? 'follow' : 'video'} title={t('noPosts')} description={following ? t('noFollowing') : undefined}>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link to="/search" className="button-primary">{t('explore')}</Link>
+              <button type="button" className="food-primary" onClick={openVoiceSearch} aria-haspopup="dialog">
+                <Icon name="spark" size={19}/>{c('Голосовой поиск', 'Ovozli qidiruv', 'Voice search')}
+              </button>
+            </div>
+          </EmptyState>
+        </div>}
         {feed.hasNextPage && <div ref={moreRef} className="feed-load-more"><button type="button" className="button-secondary mb-5 w-full" disabled={feed.isFetchingNextPage} aria-busy={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>{feed.isFetchingNextPage ? c('Загружаем…', 'Yuklanmoqda…', 'Loading…') : t('loadMore')}<Icon name="down" size={16} /></button></div>}
       </div>
       <aside className="sticky top-28 hidden space-y-6 xl:block">
@@ -124,5 +163,6 @@ export default function FeedPage() {
         <p className="px-2 text-[10px] leading-relaxed text-[var(--muted)]">UzBite · {t('footer')}<br />© {new Date().getFullYear()} UzBite</p>
       </aside>
     </div>
+    <VoiceDishSearch ref={voiceSearch} onActiveChange={setVoiceActive} onResult={showVoiceResult}/>
   </section>;
 }

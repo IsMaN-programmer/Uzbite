@@ -11,6 +11,7 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32).optional(),
   ALLOWED_ORIGINS: z.string().default('http://localhost:8080,http://127.0.0.1:8080'),
+  DEMO_ORDER_FLOW: z.enum(['true', 'false']).default('true'),
   DELIVERY_AVERAGE_SPEED_KMH: z.coerce.number().min(5).max(80).default(18),
   DELIVERY_ROAD_FACTOR: z.coerce.number().min(1).max(3).default(1.35),
   DELIVERY_PICKUP_MINUTES: z.coerce.number().min(0).max(60).default(5),
@@ -20,6 +21,7 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(), CDN_BASE_URL: z.string().optional(),
 });
 export const env = schema.parse(process.env);
+export const demoOrderFlowEnabled = env.NODE_ENV === 'development' && env.DEMO_ORDER_FLOW === 'true';
 export const allowedOrigins = env.ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
 export const storageReady = Boolean(env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.CDN_BASE_URL);
 export const receiptStorageReady = Boolean(storageReady && env.S3_PRIVATE_BUCKET);

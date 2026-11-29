@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Post, RestaurantSummary } from '@uzbite/shared';
 import { api, friendlyError } from '../lib/api';
 import { nextCollectionPage, type PaginatedCollection } from '../lib/pagination';
-import { FormError, LoadingCards, secondaryClass, useCopy } from './AccountPrimitives';
+import { FormError, LoadingCards, useCopy } from './AccountPrimitives';
 import { Icon } from './icons/Icon';
 
 type CollectionSection = 'likes' | 'follows';
@@ -27,13 +27,13 @@ function ProfileCollection<T>({ section, empty, children }: {
     {items.length ? children(items) : !result.isError && empty}
     {result.isError && <div className="mt-5 space-y-3">
       <FormError message={friendlyError(result.error)}/>
-      <button type="button" className={secondaryClass} disabled={result.isFetching} onClick={() => { if (result.isFetchNextPageError) void result.fetchNextPage(); else void result.refetch(); }}>
+      <button type="button" className="food-primary" disabled={result.isFetching} onClick={() => { if (result.isFetchNextPageError) void result.fetchNextPage(); else void result.refetch(); }}>
         {c('Повторить', 'Qayta urinish', 'Try again')}
       </button>
     </div>}
-    {result.hasNextPage && !result.isFetchNextPageError && <button type="button" disabled={result.isFetching} onClick={() => void result.fetchNextPage()} className={`${secondaryClass} mt-5 w-full`}>
+    {result.hasNextPage && !result.isFetchNextPageError && <button type="button" disabled={result.isFetching} onClick={() => void result.fetchNextPage()} className="food-primary mt-5 w-full">
       {result.isFetchingNextPage ? c('Загружаем…', 'Yuklanmoqda…', 'Loading…') : c('Показать ещё', 'Yana ko‘rsatish', 'Load more')}
-      <Icon name="down" size={16}/>
+      <Icon name="down" size={20} strokeWidth={2}/>
     </button>}
   </>;
 }
@@ -59,7 +59,7 @@ export function ProfileFollowing() {
   const c = useCopy();
   return <ProfileCollection<RestaurantSummary> section="follows" empty={<EmptyCollection icon="restaurant" title={c('Пока нет подписок', 'Hozircha obunalar yo‘q', 'No subscriptions yet')} text={c('Подпишитесь на ресторан, чтобы видеть его новые публикации.', 'Yangi postlarni ko‘rish uchun restoranga obuna bo‘ling.', 'Follow a restaurant to see its latest posts.')}/> }>
     {restaurants => <>
-      <Link to="/feed?following=true" className={`${secondaryClass} mb-4 w-full`}><Icon name="video" size={18}/>{c('Лента подписок', 'Obunalar tasmasi', 'Following feed')}</Link>
+      <Link to="/feed?following=true" className="food-primary mb-4 w-full"><Icon name="video" size={20} strokeWidth={2}/>{c('Лента подписок', 'Obunalar tasmasi', 'Following feed')}</Link>
       <div className="profile-following-list">{restaurants.map(restaurant => <Link to={`/restaurants/${restaurant.id}`} key={restaurant.id}>
         <img src={restaurant.logoUrl || restaurant.coverUrl} alt="" width="52" height="52" loading="lazy"/>
         <div><h2>{restaurant.name}</h2><p>{restaurant.addressText}</p></div>
@@ -72,9 +72,9 @@ export function ProfileFollowing() {
 function EmptyCollection({ icon, title, text }: { icon: string; title: string; text: string }) {
   const c = useCopy();
   return <div className="profile-collection-empty">
-    <Icon name={icon} size={32}/>
+    <span className="profile-empty-icon"><Icon name={icon} size={34} strokeWidth={2}/></span>
     <h2>{title}</h2>
     <p>{text}</p>
-    <Link to="/search" className={secondaryClass}>{c('Открыть рестораны', 'Restoranlarni ochish', 'Explore restaurants')}<Icon name="arrow" size={17}/></Link>
+    <Link to="/search" className="food-primary">{c('Открыть рестораны', 'Restoranlarni ochish', 'Explore restaurants')}<Icon name="arrow" size={20} strokeWidth={2}/></Link>
   </div>;
 }

@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { commentOverflowIndex } from '@uzbite/shared';
 import { api, friendlyError } from '../lib/api';
 import { invalidateDeliveryContext, useDeliveryAddress, useSelectDeliveryAddress } from '../lib/delivery';
 import { useApp } from '../context/AppContext';
 import { Icon } from './icons/Icon';
 import { AddressEditor } from './AddressEditor';
+import { CharacterLimitTextarea } from './CharacterLimitTextarea';
 import { Field, FormError, inputClass, Modal, money, secondaryClass, useCopy } from './AccountPrimitives';
 import type { Quote, SavedAddress, UserOrder } from './AccountTypes';
 
@@ -68,7 +70,8 @@ export function CheckoutPanel({ quote, onClose, onComplete }: { quote: Quote; on
   const quantity = cart.reduce((sum, item) => sum + item.quantity, 0);
   const rule = new Intl.PluralRules('ru').select(quantity);
   const itemWord = c(rule === 'one' ? 'блюдо' : rule === 'few' ? 'блюда' : 'блюд', 'ta taom', quantity === 1 ? 'item' : 'items');
-  function submit(event: FormEvent) { event.preventDefault(); if (!order.isPending) order.mutate(); }
+  const commentTooLong = commentOverflowIndex(comment) !== undefined;
+  function submit(event: FormEvent) { event.preventDefault(); if (!order.isPending && !commentTooLong) order.mutate(); }
   function openNewAddress() { setAddressToEdit(undefined); setAddressEditor(true); }
   function savedAddress(value: SavedAddress) {
     queryClient.setQueryData<SavedAddress[]>(['addresses'], previous => previous?.some(item => item.id === value.id) ? previous.map(item => item.id === value.id ? value : item) : [...(previous ?? []), value]);
@@ -118,10 +121,10 @@ export function CheckoutPanel({ quote, onClose, onComplete }: { quote: Quote; on
             </div>}
           </section>
 
-          <section className="checkout-section"><h3>{c('Комментарий курьеру', 'Kuryerga izoh', 'Note for the courier')}</h3><textarea name="comment" maxLength={500} value={comment} onChange={event => setComment(event.target.value)} aria-label={c('Комментарий курьеру', 'Kuryerga izoh', 'Note for the courier')} placeholder={c('Например, позвонить у подъезда', 'Masalan, kirishda qo‘ng‘iroq qiling', 'For example, call at the entrance')} disabled={order.isPending}/></section>
+          <section className="checkout-section"><h3>{c('Комментарий курьеру', 'Kuryerga izoh', 'Note for the courier')}</h3><CharacterLimitTextarea name="comment" rows={2} value={comment} onValueChange={setComment} aria-label={c('Комментарий курьеру', 'Kuryerga izoh', 'Note for the courier')} placeholder={c('Например, позвонить у подъезда', 'Masalan, kirishda qo‘ng‘iroq qiling', 'For example, call at the entrance')} disabled={order.isPending}/></section>
           <FormError message={order.error ? friendlyError(order.error) : ''}/>
         </div>
-        <footer className="checkout-footer"><div><span>{c('К оплате', 'To‘lash uchun', 'Total to pay')}</span><strong>{money(quote.total, language)}</strong></div><button type="submit" className="food-primary" disabled={order.isPending || !selectedAddress || !quote.restaurant.isOpen || deliverySelection.isPending || (paymentMethod === 'CARD' && !receipt) || upload.isPending}>{order.isPending ? c('Оформляем…', 'Yaratilmoqda…', 'Placing order…') : c('Подтвердить заказ', 'Buyurtmani tasdiqlash', 'Place order')}</button></footer>
+        <footer className="checkout-footer"><div><span>{c('К оплате', 'To‘lash uchun', 'Total to pay')}</span><strong>{money(quote.total, language)}</strong></div><button type="submit" className="food-primary" disabled={order.isPending || !selectedAddress || !quote.restaurant.isOpen || deliverySelection.isPending || (paymentMethod === 'CARD' && !receipt) || upload.isPending || commentTooLong}>{order.isPending ? c('Оформляем…', 'Yaratilmoqda…', 'Placing order…') : c('Подтвердить заказ', 'Buyurtmani tasdiqlash', 'Place order')}</button></footer>
       </form>
     </Modal>
     {choosingAddress && <Modal title={c('Адрес доставки', 'Yetkazish manzili', 'Delivery address')} onClose={() => setChoosingAddress(false)}>

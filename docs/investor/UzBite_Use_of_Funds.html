@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>UzBite — план использования инвестиций $10 000</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Arial", sans-serif;
+    color: #0B1220;
+    background: #FFFFFF;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 9pt;
+    line-height: 1.42;
+  }
+  .page {
+    width: 210mm;
+    height: 296.8mm;
+    padding: 14mm 16mm 12mm;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    background: #FFFFFF;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  /* ---------- shared ---------- */
+  .ph {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 2.8mm;
+    border-bottom: 0.45mm solid #FF6A00;
+  }
+  .logo-sm {
+    display: flex;
+    align-items: center;
+    gap: 2.2mm;
+    font-weight: 700;
+    font-size: 10pt;
+    letter-spacing: -0.2pt;
+  }
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 6.6mm;
+    height: 6.6mm;
+    border-radius: 1.6mm;
+    background: #FF6A00;
+    color: #fff;
+    font-weight: 800;
+    font-size: 9pt;
+    line-height: 1;
+  }
+  .ph-right {
+    font-size: 7.4pt;
+    letter-spacing: 0.8pt;
+    text-transform: uppercase;
+    color: #8A93A3;
+  }
+  .content { padding-top: 7.5mm; }
+  .pf {
+    position: absolute;
+    left: 16mm;
+    right: 16mm;
+    bottom: 7.5mm;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.2pt;
+    color: #8A93A3;
+    border-top: 0.2mm solid #E6E8EC;
+    padding-top: 2.2mm;
+  }
+  h2 {
+    font-size: 20pt;
+    line-height: 1.12;
+    letter-spacing: -0.5pt;
+    margin: 0 0 2.5mm;
+    font-weight: 750;
+  }
+  .kicker {
+    font-size: 7.6pt;
+    letter-spacing: 1.4pt;
+    text-transform: uppercase;
+    color: #FF6A00;
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+  .lead {
+    font-size: 10pt;
+    color: #3A4352;
+    line-height: 1.5;
+    margin: 0 0 5mm;
+  }
+  .muted { color: #6B7482; }
+  .small { font-size: 8pt; }
+  .nowrap { white-space: nowrap; }
+  .orange { color: #FF6A00; }
+  .green { color: #0E9F6E; }
+  .divider { height: 0.3mm; background: #E6E8EC; margin: 5mm 0; }
+
+  /* ---------- cover ---------- */
+  .cover {
+    padding: 0;
+    background: #0B1220;
+    color: #FFFFFF;
+  }
+  .cover::before {
+    content: "";
+    position: absolute;
+    width: 150mm;
+    height: 150mm;
+    right: -55mm;
+    top: -55mm;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgba(255,106,0,0.55), rgba(255,106,0,0.05) 60%, rgba(255,106,0,0) 70%);
+  }
+  .cover::after {
+    content: "";
+    position: absolute;
+    width: 110mm;
+    height: 110mm;
+    left: -50mm;
+    bottom: -50mm;
+    border-radius: 50%;
+    background: radial-gradient(circle at 60% 40%, rgba(255,176,32,0.22), rgba(255,176,32,0) 70%);
+  }
+  .cover-inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 15mm 17mm 13mm;
+    display: flex;
+    flex-direction: column;
+  }
+  .cover-top { display: flex; justify-content: space-between; align-items: center; }
+  .cover-brand { display: flex; align-items: center; gap: 3mm; font-weight: 750; font-size: 15pt; letter-spacing: -0.4pt; }
+  .cover-brand .logo-mark { width: 9mm; height: 9mm; border-radius: 2.2mm; font-size: 12pt; }
+  .cover-tag {
+    font-size: 7.2pt;
+    letter-spacing: 1.4pt;
+    text-transform: uppercase;
+    color: #FFB020;
+    border: 0.3mm solid rgba(255,176,32,0.45);
+    border-radius: 10mm;
+    padding: 1.8mm 4mm;
+  }
+  .cover-main { margin-top: 38mm; max-width: 165mm; }
+  .cover-eyebrow {
+    font-size: 8pt;
+    letter-spacing: 2pt;
+    text-transform: uppercase;
+    color: #FFB020;
+    font-weight: 700;
+    margin-bottom: 4mm;
+  }
+  .cover h1 {
+    font-size: 46pt;
+    line-height: 1.02;
+    letter-spacing: -1.8pt;
+    margin: 0 0 6mm;
+    font-weight: 800;
+  }
+  .cover h1 span { color: #FF6A00; }
+  .cover-sub {
+    font-size: 12pt;
+    line-height: 1.45;
+    color: #C9D0DB;
+    max-width: 140mm;
+    margin: 0 0 12mm;
+  }
+  .cover-stats {
+    display: flex;
+    gap: 0;
+    border-top: 0.3mm solid rgba(255,255,255,0.16);
+    border-bottom: 0.3mm solid rgba(255,255,255,0.16);
+    padding: 5mm 0;
+    max-width: 165mm;
+  }
+  .cover-stat {
+    flex: 1;
+    padding-right: 5mm;
+    border-right: 0.2mm solid rgba(255,255,255,0.12);
+    margin-right: 5mm;
+  }
+  .cover-stat:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+  .cover-stat strong { display: block; font-size: 19pt; line-height: 1.1; letter-spacing: -0.6pt; }
+  .cover-stat span { display: block; font-size: 7.6pt; color: #9AA5B5; margin-top: 1.6mm; line-height: 1.3; }
+  .cover-bottom {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    color: #8D98A9;
+    font-size: 8pt;
+    border-top: 0.2mm solid rgba(255,255,255,0.12);
+    padding-top: 4mm;
+  }
+  .cover-bottom strong { color: #FFFFFF; font-weight: 600; }
+  .cover-note { color: #FFB020; }
+
+  /* ---------- summary ---------- */
+  .kpi-grid { display: flex; gap: 3mm; margin: 5mm 0 6mm; }
+  .kpi {
+    flex: 1;
+    background: #F7F8FA;
+    border: 0.25mm solid #E6E8EC;
+    border-radius: 2.6mm;
+    padding: 3.6mm 3.6mm 3.2mm;
+  }
+  .kpi.hot { background: #FF6A00; border-color: #FF6A00; color: #fff; }
+  .kpi strong { display: block; font-size: 17pt; line-height: 1.05; letter-spacing: -0.5pt; }
+  .kpi span { display: block; font-size: 7.4pt; line-height: 1.3; color: #6B7482; margin-top: 1.5mm; }
+  .kpi.hot span { color: rgba(255,255,255,0.85); }
+
+  .two-col { display: flex; gap: 7mm; }
+  .two-col > div { flex: 1; }
+
+  .principle {
+    display: flex;
+    gap: 3mm;
+    margin-bottom: 3.2mm;
+  }
+  .principle .num {
+    flex: 0 0 7mm;
+    height: 7mm;
+    border-radius: 50%;
+    background: #FFF1E8;
+    color: #FF6A00;
+    font-weight: 800;
+    font-size: 8pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .principle strong { display: block; font-size: 9pt; margin-bottom: 0.6mm; }
+  .principle span { display: block; font-size: 7.9pt; color: #5B6472; line-height: 1.35; }
+
+  .bar {
+    display: flex;
+    width: 100%;
+    height: 7mm;
+    border-radius: 1.4mm;
+    overflow: hidden;
+    margin: 2mm 0 4mm;
+    background: #EEF0F3;
+  }
+  .bar > div { height: 100%; border-right: 0.35mm solid #fff; }
+  .bar > div:last-child { border-right: 0; }
+  .legend-list { display: flex; flex-direction: column; gap: 1.1mm; }
+  .legend-row { display: flex; align-items: center; font-size: 7.8pt; line-height: 1.3; }
+  .legend-dot { width: 2.8mm; height: 2.8mm; border-radius: 0.7mm; flex: 0 0 2.8mm; }
+  .legend-row .name { flex: 1; margin-left: 2.2mm; white-space: nowrap; }
+  .legend-row .amt { font-weight: 650; width: 15mm; text-align: right; white-space: nowrap; }
+  .legend-row .pct { color: #8A93A3; width: 11mm; text-align: right; white-space: nowrap; }
+
+  .callout {
+    background: #FFF6EF;
+    border-left: 1.1mm solid #FF6A00;
+    border-radius: 1.2mm;
+    padding: 3.2mm 3.8mm;
+    font-size: 8.4pt;
+    line-height: 1.42;
+    color: #3A4352;
+  }
+  .callout strong { color: #0B1220; }
+  .callout.dark { background: #0B1220; border-left-color: #FFB020; color: #C9D0DB; }
+  .callout.dark strong { color: #fff; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+  th {
+    background: #0B1220;
+    color: #fff;
+    font-size: 7.2pt;
+    font-weight: 650;
+    letter-spacing: 0.5pt;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 2.2mm 2.4mm;
+  }
+  th.r, td.r { text-align: right; }
+  td {
+    font-size: 8.2pt;
+    padding: 1.45mm 2.4mm;
+    border-bottom: 0.2mm solid #EEF0F3;
+    vertical-align: top;
+  }
+  td.r { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.cat td {
+    background: #FFF1E8;
+    border-bottom: 0.3mm solid #FFD8BF;
+    border-left: 1mm solid #FF6A00;
+    padding: 2.2mm 2.4mm 2.0mm;
+    font-weight: 750;
+    font-size: 9.2pt;
+  }
+  tr.cat td .cat-total { float: right; color: #FF6A00; font-size: 8.6pt; }
+  tr.sub td {
+    background: #F7F8FA;
+    border-top: 0.35mm solid #0B1220;
+    border-bottom: 0.35mm solid #0B1220;
+    font-weight: 750;
+    font-size: 8.6pt;
+    padding: 2.4mm;
+  }
+  tr.total td {
+    background: #0B1220;
+    color: #fff;
+    font-weight: 750;
+    font-size: 9.4pt;
+    border: 0;
+    padding: 3mm 2.4mm;
+  }
+  tr.total td .orange { color: #FFB020; }
+  .cat-note { font-size: 7.2pt; color: #8A93A3; font-weight: 400; margin-top: 0.8mm; display: block; }
+
+  /* ---------- timeline ---------- */
+  .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm; }
+  .phase {
+    border: 0.25mm solid #E6E8EC;
+    border-top: 1.2mm solid #FF6A00;
+    border-radius: 2mm;
+    padding: 3.8mm 4mm;
+    background: #fff;
+  }
+  .phase .months { font-size: 7.2pt; letter-spacing: 0.8pt; text-transform: uppercase; color: #FF6A00; font-weight: 700; }
+  .phase h3 { font-size: 12pt; margin: 1.2mm 0 1.6mm; letter-spacing: -0.2pt; }
+  .phase ul { margin: 0 0 2.5mm; padding-left: 4mm; }
+  .phase li { font-size: 7.9pt; line-height: 1.38; color: #4B5563; margin-bottom: 0.9mm; }
+  .phase .money { font-size: 9.4pt; font-weight: 750; border-top: 0.2mm solid #E6E8EC; padding-top: 2mm; }
+  .phase .money span { font-size: 7.2pt; color: #8A93A3; font-weight: 400; }
+
+  /* ---------- risk ---------- */
+  .pill { display: inline-block; font-size: 7pt; font-weight: 650; padding: 0.9mm 2mm; border-radius: 8mm; white-space: nowrap; }
+  .pill.red { background: #FDE8E8; color: #B42318; }
+  .pill.amber { background: #FEF0C7; color: #B54708; }
+  .pill.green { background: #DCFAE6; color: #067647; }
+
+  .check-list { margin: 0; padding: 0; list-style: none; }
+  .check-list li { position: relative; padding-left: 5.2mm; font-size: 8.3pt; line-height: 1.4; margin-bottom: 2mm; color: #3A4352; }
+  .check-list li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #0E9F6E;
+    font-weight: 800;
+    font-size: 9pt;
+  }
+  .x-list { margin: 0; padding: 0; list-style: none; }
+  .x-list li { position: relative; padding-left: 5.2mm; font-size: 8.3pt; line-height: 1.4; margin-bottom: 1.8mm; color: #4B5563; }
+  .x-list li::before {
+    content: "×";
+    position: absolute;
+    left: 0;
+    top: -0.3mm;
+    color: #98A2B3;
+    font-weight: 700;
+    font-size: 11pt;
+  }
+
+  .closing {
+    background: #0B1220;
+    color: #fff;
+    border-radius: 2.4mm;
+    padding: 6mm 6.5mm;
+    margin-top: 5mm;
+  }
+  .closing h3 { font-size: 15pt; margin: 0 0 2.5mm; letter-spacing: -0.3pt; }
+  .closing p { color: #C9D0DB; font-size: 8.6pt; line-height: 1.45; margin: 0 0 3mm; }
+  .closing .url { color: #FFB020; font-weight: 600; font-size: 8.4pt; }
+
+  .footnote {
+    font-size: 7.1pt;
+    color: #8A93A3;
+    line-height: 1.4;
+    border-top: 0.2mm solid #E6E8EC;
+    padding-top: 2mm;
+    margin-top: 2.5mm;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 — COVER ================= -->
+<section class="page cover">
+  <div class="cover-inner">
+    <div class="cover-top">
+      <div class="cover-brand"><span class="logo-mark">U</span> UzBite</div>
+      <div class="cover-tag">Конфиденциально</div>
+    </div>
+
+    <div class="cover-main">
+      <div class="cover-eyebrow">Инвестиционный план · Use of Funds</div>
+      <h1>Куда пойдут<br><span>$10 000</span></h1>
+      <p class="cover-sub">12-месячный бюджет запуска платформы доставки еды с тремя ролями: пользователь, ресторан и курьер.</p>
+
+      <div class="cover-stats">
+        <div class="cover-stat"><strong>$10 000</strong><span>общий бюджет<br>на 12 месяцев</span></div>
+        <div class="cover-stat"><strong>2</strong><span>основателя<br>без найма в штат</span></div>
+        <div class="cover-stat"><strong>0 $</strong><span>аренда офиса:<br>комната в университете</span></div>
+        <div class="cover-stat"><strong>3</strong><span>роли:<br>клиент, ресторан, курьер</span></div>
+      </div>
+    </div>
+
+    <div class="cover-bottom">
+      <div><strong>Ташкент · ноябрь 2026</strong><br>UzBite · платформа доставки еды</div>
+      <div class="cover-note">≈ 120 млн сум по курсу ЦБ</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PAGE 2 — SUMMARY ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">Use of Funds · 2026</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">Коротко</div>
+    <h2>Не «деньги на всё»,<br>а бюджет конкретного пилота</h2>
+    <p class="lead">UzBite — платформа доставки еды, где три роли работают в одном продукте: пользователь заказывает, ресторан принимает и готовит, курьер доставляет. Пользовательский веб-интерфейс уже работает, мобильное приложение на Expo — в разработке. Кабинеты ресторана и курьера — следующий этап, и именно на него направлена основная часть бюджета.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi hot"><strong>3</strong><span>роли в одном<br>продукте</span></div>
+      <div class="kpi"><strong>75</strong><span>ресторанов<br>к 12-му месяцу</span></div>
+      <div class="kpi"><strong>30</strong><span>курьеров<br>в пилоте</span></div>
+      <div class="kpi"><strong>1 200</strong><span>заказов в месяц<br>к 12-му месяцу</span></div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="kicker">Принципы</div>
+        <div class="principle">
+          <div class="num">01</div>
+          <div><strong>Ноль офиса</strong><span>Университет даёт комнату для команды. Аренда — 0 $.</span></div>
+        </div>
+        <div class="principle">
+          <div class="num">02</div>
+          <div><strong>Ноль найма</strong><span>Работают два основателя. Зарплат в бюджете нет.</span></div>
+        </div>
+        <div class="principle">
+          <div class="num">03</div>
+          <div><strong>Только то, что двигает метрики</strong><span>Сервер, API, онбординг, трафик. Никакого «красивого» офиса и лишнего софта.</span></div>
+        </div>
+        <div class="principle">
+          <div class="num">04</div>
+          <div><strong>Резерв 15%</strong><span>На курс сума, рост тарифов и юридические сюрпризы.</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="kicker">Структура бюджета</div>
+        <div class="bar">
+          <div style="width:16.8%;background:#FF6A00"></div>
+          <div style="width:20.4%;background:#0B1220"></div>
+          <div style="width:12.0%;background:#FFB020"></div>
+          <div style="width:21.0%;background:#0E9F6E"></div>
+          <div style="width:5.0%;background:#3B82F6"></div>
+          <div style="width:14.8%;background:#CBD5E1"></div>
+          <div style="width:10.0%;background:#8B5CF6"></div>
+        </div>
+        <div class="legend-list">
+          <div class="legend-row"><span class="legend-dot" style="background:#FF6A00"></span><span class="name">AI-инструменты</span><span class="amt">$1 680</span><span class="pct">16,8%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#0B1220"></span><span class="name">Инфраструктура</span><span class="amt">$2 040</span><span class="pct">20,4%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#FFB020"></span><span class="name">Юридика и платежи</span><span class="amt">$1 200</span><span class="pct">12,0%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#0E9F6E"></span><span class="name">Пилот и маркетинг</span><span class="amt">$2 100</span><span class="pct">21,0%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#3B82F6"></span><span class="name">Устройства и сторы</span><span class="amt">$500</span><span class="pct">5,0%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#CBD5E1"></span><span class="name">Резерв</span><span class="amt">$1 480</span><span class="pct">14,8%</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#8B5CF6"></span><span class="name">Фонд основателей</span><span class="amt">$1 000</span><span class="pct">10,0%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:5mm">
+      <div>
+        <div class="kicker">Что уже готово</div>
+        <ul class="check-list">
+          <li>Пользовательский веб-интерфейс: лента, каталог, корзина, заказы, профиль.</li>
+          <li>Реальный backend: PostgreSQL, Prisma, JWT-сессии, CSRF, Socket.IO.</li>
+          <li>Карта, адреса, расчёт времени доставки, уведомления.</li>
+          <li>Мобильное приложение на Expo — в разработке.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="kicker">Что создаём на инвестиции</div>
+        <ul class="check-list">
+          <li>Кабинет ресторана: меню, приём заказов, статусы, оплата.</li>
+          <li>Кабинет курьера: назначение, маршрут, статусы, выплаты.</li>
+          <li>Платёжная интеграция Payme / Click и фискальные чеки.</li>
+          <li>Пилот: 20 ресторанов, 20 курьеров, 300 заказов/мес.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:4.5mm">
+      <strong>Честная рамка:</strong> $10 000 недостаточно, чтобы запустить доставку на весь Узбекистан. Этого достаточно, чтобы за 12 месяцев построить три роли, провести пилот в одном районе Ташкента, получить реальные заказы и юнит-экономику — и выйти на следующий раунд с данными, а не только с презентацией.
+    </div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>02 / 07</span></footer>
+</section>
+
+<!-- ================= PAGE 3 — PRODUCT & INFRA ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">Бюджет · продукт и инфраструктура</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">01 · Продукт и инфраструктура</div>
+    <h2>Инструменты и серверы</h2>
+    <p class="lead">Сервер для UzBite — это не одна «мощная машина», а связка: production, staging, база с резервными копиями, объектное хранилище, CDN и внешние API. Для пилота этого достаточно; мощность добавляется из резерва, когда появляется реальный трафик.</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:52%">Статья</th><th style="width:16%">Периодичность</th><th class="r" style="width:15%">Цена</th><th class="r" style="width:17%">За 12 мес.</th></tr>
+      </thead>
+      <tbody>
+        <tr class="cat"><td colspan="4">1. AI и инструменты разработки <span class="cat-total">$1 680 · 16,8%</span></td></tr>
+        <tr><td>Codex Pro 100 (OpenAI) — основной AI-инструмент разработки<span class="cat-note">Один seat на команду; второй доступ при необходимости — из резерва</span></td><td>ежемесячно</td><td class="r">$100</td><td class="r">$1 200</td></tr>
+        <tr><td>Figma Professional — макеты кабинетов и мобильного приложения</td><td>ежемесячно</td><td class="r">$15</td><td class="r">$180</td></tr>
+        <tr><td>Домен .uz + .com, SSL</td><td>разово</td><td class="r">$40</td><td class="r">$40</td></tr>
+        <tr><td>Шрифты, иконки, стоковые ассеты для пилота</td><td>разово</td><td class="r">$100</td><td class="r">$100</td></tr>
+        <tr><td>Expo EAS / CI-минуты для сборки Android-приложения</td><td>ежемесячно</td><td class="r">$13</td><td class="r">$160</td></tr>
+        <tr class="sub"><td colspan="3">Итого: AI и инструменты</td><td class="r">$1 680</td></tr>
+
+        <tr class="cat"><td colspan="4">2. Инфраструктура и внешние API <span class="cat-total">$2 040 · 20,4%</span></td></tr>
+        <tr><td>Production VPS: 8 vCPU / 16 ГБ RAM / 240 ГБ NVMe, ЕС<span class="cat-note">Node.js API, Socket.IO, PostgreSQL, Redis в Docker</span></td><td>ежемесячно</td><td class="r">$45</td><td class="r">$540</td></tr>
+        <tr><td>Staging VPS: 4 vCPU / 8 ГБ RAM — тесты перед выкладкой</td><td>ежемесячно</td><td class="r">$12</td><td class="r">$144</td></tr>
+        <tr><td>Резервные копии PostgreSQL + S3-совместимое хранилище</td><td>ежемесячно</td><td class="r">$10</td><td class="r">$120</td></tr>
+        <tr><td>CDN и доставка видео/фото</td><td>ежемесячно</td><td class="r">$15</td><td class="r">$180</td></tr>
+        <tr><td>Redis: кэш и распределённый rate limit</td><td>ежемесячно</td><td class="r">$5</td><td class="r">$60</td></tr>
+        <tr><td>Мониторинг и трекинг ошибок (Sentry / Grafana)</td><td>ежемесячно</td><td class="r">$15</td><td class="r">$180</td></tr>
+        <tr><td>Транзакционная почта (Resend) — чеки, восстановление пароля</td><td>ежемесячно</td><td class="r">$5</td><td class="r">$60</td></tr>
+        <tr><td>SMS/OTP для входа и статусов заказа (Eskiz / Playmobile)</td><td>ежемесячно</td><td class="r">$20</td><td class="r">$240</td></tr>
+        <tr><td>Карты и геокодинг: Yandex Maps или MapLibre + OSM</td><td>ежемесячно</td><td class="r">$40</td><td class="r">$480</td></tr>
+        <tr><td>Запас на рост трафика и изменение тарифов</td><td>—</td><td class="r">—</td><td class="r">$36</td></tr>
+        <tr class="sub"><td colspan="3">Итого: инфраструктура</td><td class="r">$2 040</td></tr>
+      </tbody>
+    </table>
+
+    <div class="two-col" style="margin-top:5mm">
+      <div class="callout">
+        <strong>Почему не один сервер за $300/мес:</strong> на пилоте важнее предсказуемость, бэкапы и возможность тестировать без риска для production. Связка production + staging дешевле, чем простой одного перегруженного сервера.
+      </div>
+      <div class="callout">
+        <strong>Карты и данные:</strong> если коммерческая лицензия Yandex Maps окажется дороже, переходим на MapLibre + OSM и экономим до $480/год. SMS используем только для OTP и статусов, не для маркетинга.
+      </div>
+    </div>
+
+    <div class="footnote">Цены — ориентировочные, ноябрь 2026; фактические счета могут отличаться на ±15%. Источники: публичные тарифы Hetzner/OVH, OpenAI, Figma, Expo, Resend, Sentry и локальных SMS-провайдеров.</div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>03 / 07</span></footer>
+</section>
+
+<!-- ================= PAGE 4 — LAUNCH, LEGAL, TEAM ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">Бюджет · запуск и юридика</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">02 · Запуск, юридика и команда</div>
+    <h2>То, без чего пилот<br>не запустится</h2>
+    <p class="lead">Юридическая часть и онбординг — самые недооценённые строки в бюджетах. Без юрлица нельзя подключить Payme или Click, без договора с рестораном — принять заказ, без термосумки — выйти курьеру. Эти расходы небольшие, но без них запуск невозможен.</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:52%">Статья</th><th style="width:16%">Периодичность</th><th class="r" style="width:15%">Цена</th><th class="r" style="width:17%">За 12 мес.</th></tr>
+      </thead>
+      <tbody>
+        <tr class="cat"><td colspan="4">3. Юридика, платежи и бухгалтерия <span class="cat-total">$1 200 · 12,0%</span></td></tr>
+        <tr><td>Регистрация ООО + юридический адрес на 12 месяцев<span class="cat-note">Без аренды офиса: только юридический адрес и банк</span></td><td>разово + год</td><td class="r">$300</td><td class="r">$300</td></tr>
+        <tr><td>Юрист: политика конфиденциальности, пользовательское соглашение, договоры с ресторанами и курьерами</td><td>разово</td><td class="r">$400</td><td class="r">$400</td></tr>
+        <tr><td>Бухгалтерия на аутсорсе: отчётность, налоги, выплаты</td><td>ежемесячно</td><td class="r">$30</td><td class="r">$360</td></tr>
+        <tr><td>Онбординг мерчанта Payme / Click / Uzum + тестовые платежи</td><td>разово</td><td class="r">$140</td><td class="r">$140</td></tr>
+        <tr class="sub"><td colspan="3">Итого: юридика и платежи</td><td class="r">$1 200</td></tr>
+
+        <tr class="cat"><td colspan="4">4. Пилот: рестораны, курьеры, трафик <span class="cat-total">$2 100 · 21,0%</span></td></tr>
+        <tr><td>Онбординг 20 ресторанов: фото, меню, QR-код, обучение<span class="cat-note">$30 за ресторан — дешевле, чем нанимать аккаунт-менеджера</span></td><td>20 × $30</td><td class="r">$600</td><td class="r">$600</td></tr>
+        <tr><td>Онбординг 20 курьеров: термосумка, жилет, инструкция<span class="cat-note">Курьер использует свой транспорт; сумка — собственность проекта</span></td><td>20 × $20</td><td class="r">$400</td><td class="r">$400</td></tr>
+        <tr><td>Performance-реклама: Instagram, TikTok, Telegram, гео — район пилота</td><td>кампания</td><td class="r">$700</td><td class="r">$700</td></tr>
+        <tr><td>Промокоды: первый заказ и «пригласи друга»</td><td>разово</td><td class="r">$300</td><td class="r">$300</td></tr>
+        <tr><td>Печатные материалы, флаеры, активация в университете</td><td>разово</td><td class="r">$100</td><td class="r">$100</td></tr>
+        <tr class="sub"><td colspan="3">Итого: пилот и маркетинг</td><td class="r">$2 100</td></tr>
+
+        <tr class="cat"><td colspan="4">5. Устройства и магазины приложений <span class="cat-total">$500 · 5,0%</span></td></tr>
+        <tr><td>Android-смартфон для полевых тестов: GPS, звонки, слабый интернет</td><td>разово</td><td class="r">$250</td><td class="r">$250</td></tr>
+        <tr><td>Apple Developer Program</td><td>год</td><td class="r">$99</td><td class="r">$99</td></tr>
+        <tr><td>Google Play Console</td><td>разово</td><td class="r">$25</td><td class="r">$25</td></tr>
+        <tr><td>SIM-карты, мобильный интернет, кабели для тестов</td><td>разово</td><td class="r">$126</td><td class="r">$126</td></tr>
+        <tr class="sub"><td colspan="3">Итого: устройства и сторы</td><td class="r">$500</td></tr>
+
+        <tr class="sub"><td colspan="3">Итого по этому блоку: запуск, юридика и устройства</td><td class="r">$3 800</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:3mm">
+      <strong>Логика пилота:</strong> один район, 20 ресторанов в радиусе 3 км, 20 курьеров и гео-реклама. Остаток сметы — на следующей странице.
+    </div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>04 / 07</span></footer>
+</section>
+
+<!-- ================= PAGE 5 — TOTAL & CASH FLOW ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">Итоговая смета</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">03 · Итог</div>
+    <h2>Смета на 12 месяцев</h2>
+    <p class="lead">Каждая категория привязана к конкретному результату. Ниже — итоговая сумма, расшифровка резерва и фонда, распределение по кварталам и проверка, что 100% бюджета имеют назначение.</p>
+
+    <table>
+      <thead>
+        <tr><th style="width:56%">Категория</th><th class="r" style="width:22%">Сумма</th><th class="r" style="width:22%">Доля</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1. AI и инструменты разработки</td><td class="r">$1 680</td><td class="r">16,8%</td></tr>
+        <tr><td>2. Инфраструктура и внешние API</td><td class="r">$2 040</td><td class="r">20,4%</td></tr>
+        <tr><td>3. Юридика, платежи и бухгалтерия</td><td class="r">$1 200</td><td class="r">12,0%</td></tr>
+        <tr><td>4. Пилот: рестораны, курьеры, трафик</td><td class="r">$2 100</td><td class="r">21,0%</td></tr>
+        <tr><td>5. Устройства и магазины приложений</td><td class="r">$500</td><td class="r">5,0%</td></tr>
+        <tr><td>6. Резерв на непредвиденное</td><td class="r">$1 480</td><td class="r">14,8%</td></tr>
+        <tr><td>7. Фонд мотивации основателей</td><td class="r">$1 000</td><td class="r">10,0%</td></tr>
+        <tr class="total"><td>Итого</td><td class="r"><span class="orange">$10 000</span></td><td class="r">100%</td></tr>
+      </tbody>
+    </table>
+
+    <div class="two-col" style="margin-top:5mm; align-items:flex-start">
+      <div>
+        <div class="kicker">Расшифровка: резерв и фонд</div>
+        <table>
+          <thead>
+            <tr><th style="width:66%">Статья</th><th class="r" style="width:34%">Сумма</th></tr>
+          </thead>
+          <tbody>
+            <tr class="cat"><td colspan="2">6. Резерв на непредвиденное</td></tr>
+            <tr><td>Курсовые колебания USD/UZS</td><td class="r">$500</td></tr>
+            <tr><td>Рост тарифов серверов, API и SMS</td><td class="r">$300</td></tr>
+            <tr><td>Базовый аудит безопасности</td><td class="r">$300</td></tr>
+            <tr><td>Требования юристов и платёжного провайдера</td><td class="r">$380</td></tr>
+            <tr class="sub"><td>Итого: резерв</td><td class="r">$1 480</td></tr>
+
+            <tr class="cat"><td colspan="2">7. Фонд мотивации основателей</td></tr>
+            <tr><td>По $500 каждому — после 300 заказов/мес</td><td class="r">$1 000</td></tr>
+            <tr class="sub"><td>Итого: фонд</td><td class="r">$1 000</td></tr>
+            <tr class="sub"><td>Всего: резерв + фонд</td><td class="r">$2 480</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="kicker">Денежный поток по кварталам</div>
+        <table>
+          <thead>
+            <tr><th style="width:28%">Период</th><th style="width:44%">Фокус</th><th class="r" style="width:28%">Расход</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Q1 · мес. 1–3</td><td>Юрлицо, инфраструктура, кабинеты</td><td class="r">$2 730</td></tr>
+            <tr><td>Q2 · мес. 4–6</td><td>Пилот, онбординг, первые заказы</td><td class="r">$1 930</td></tr>
+            <tr><td>Q3 · мес. 7–9</td><td>Рост, реклама, удержание</td><td class="r">$2 130</td></tr>
+            <tr><td>Q4 · мес. 10–12</td><td>Стабильность, данные для раунда</td><td class="r">$1 730</td></tr>
+            <tr><td>Резерв</td><td>Хранится отдельно, не тратится по умолчанию</td><td class="r">$1 480</td></tr>
+            <tr class="total"><td colspan="2">Итого</td><td class="r"><span class="orange">$10 000</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:4.5mm">
+      <div class="callout">
+        <strong>Проверка структуры:</strong><br>
+        <strong>37%</strong> — продукт и инфраструктура.<br>
+        <strong>38%</strong> — запуск, юридика и устройства.<br>
+        <strong>15%</strong> — резерв.<br>
+        <strong>10%</strong> — мотивация основателей после KPI.
+      </div>
+      <div class="callout dark">
+        <strong>Средний burn: $833/мес.</strong> Расходы неравномерны: в Q1 — юрлицо, устройства и настройка; в Q2–Q3 — онбординг и реклама; в Q4 — подготовка к следующему раунду. Резерв не считается «сгоревшим»: он остаётся на счёте до реальной необходимости.
+      </div>
+    </div>
+
+    <div class="footnote">Бюджет в USD. Локальные расходы — в сумах по курсу ЦБ на дату платежа (ориентир: $1 ≈ 12 000 сум, ноябрь 2026). Налоги на выплаты основателям и комиссии платёжных провайдеров в смету не включены и уточняются с бухгалтером. Оценки округлены; фактические цены могут отличаться на ±15%.</div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>05 / 07</span></footer>
+</section>
+
+<!-- ================= PAGE 6 — ROADMAP & TRANCHES ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">План на 12 месяцев</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">04 · Дорожная карта</div>
+    <h2>Что должно быть<br>сделано за год</h2>
+    <p class="lead">Четыре фазы с понятными результатами. Каждая фаза заканчивается milestone, который можно проверить в продукте и в цифрах, а не на словах.</p>
+
+    <div class="timeline">
+      <div class="phase">
+        <div class="months">Месяцы 1–3</div>
+        <h3>Фундамент</h3>
+        <ul>
+          <li>Юрлицо, банк, договоры, инфраструктура</li>
+          <li>Кабинеты ресторана и курьера: MVP</li>
+          <li>3 роли связаны end-to-end в production</li>
+          <li>5 ресторанов, 5 курьеров, 100 тестовых заказов</li>
+        </ul>
+        <div class="money">$2 730 <span>· 27,3% бюджета</span></div>
+      </div>
+
+      <div class="phase">
+        <div class="months">Месяцы 4–6</div>
+        <h3>Пилот</h3>
+        <ul>
+          <li>Запуск в одном районе Ташкента</li>
+          <li>20 ресторанов, 20 курьеров</li>
+          <li>300 заказов в месяц</li>
+          <li>Первые данные по CAC и юнит-экономике</li>
+        </ul>
+        <div class="money">$1 930 <span>· 19,3% бюджета</span></div>
+      </div>
+
+      <div class="phase">
+        <div class="months">Месяцы 7–9</div>
+        <h3>Рост</h3>
+        <ul>
+          <li>50 ресторанов, 25 курьеров</li>
+          <li>700 заказов в месяц</li>
+          <li>Реферальная программа и удержание курьеров</li>
+          <li>Снижение CAC, рост повторных заказов</li>
+        </ul>
+        <div class="money">$2 130 <span>· 21,3% бюджета</span></div>
+      </div>
+
+      <div class="phase">
+        <div class="months">Месяцы 10–12</div>
+        <h3>Подготовка к раунду</h3>
+        <ul>
+          <li>75 ресторанов, 30 курьеров</li>
+          <li>1 200 заказов в месяц</li>
+          <li>Стабильная маржинальная экономика</li>
+          <li>Data room, метрики, питч для следующего раунда</li>
+        </ul>
+        <div class="money">$1 730 <span>· 17,3% бюджета</span></div>
+      </div>
+    </div>
+
+    <div class="kicker" style="margin-top:6mm">Транши</div>
+    <table>
+      <thead>
+        <tr><th style="width:14%">Транш</th><th class="r" style="width:14%">Сумма</th><th style="width:34%">Условие перечисления</th><th style="width:38%">На что идёт</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>T1</strong></td><td class="r">$3 000</td><td>Подписание соглашения</td><td>Юрлицо, устройства, инфраструктура, Q1</td></tr>
+        <tr><td><strong>T2</strong></td><td class="r">$3 500</td><td>3 роли в production, 10 ресторанов, 100 выполненных заказов</td><td>Пилот, онбординг, реклама, Q2–Q3</td></tr>
+        <tr><td><strong>T3</strong></td><td class="r">$3 500</td><td>50 ресторанов, 25 курьеров, 700 заказов/мес, положительная маржинальная прибыль</td><td>Рост, стабильность, Q4, резерв</td></tr>
+        <tr class="total"><td colspan="2">Итого</td><td colspan="2"><span class="orange">$10 000</span> · 100%</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout" style="margin-top:4.5mm">
+      <strong>Почему транши:</strong> они защищают инвестора от «сожжённого» бюджета и дисциплинируют команду. Если milestone не достигнут, следующий транш не перечисляется. Команда продолжает работу за счёт текущего транша и резерва, а инвестор видит реальный прогресс до новых денег.
+    </div>
+    <div class="callout dark" style="margin-top:3.5mm">
+      <strong>Важно:</strong> бюджет покрывает стартовый онбординг 20+20. Дальнейший рост до 75/30 — за счёт комиссии и повторных заказов, без новых денег.
+    </div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>06 / 07</span></footer>
+</section>
+
+<!-- ================= PAGE 7 — RISKS & CONTROLS ================= -->
+<section class="page">
+  <header class="ph">
+    <div class="logo-sm"><span class="logo-mark">U</span> UzBite</div>
+    <div class="ph-right">Риски и контроль</div>
+  </header>
+
+  <main class="content">
+    <div class="kicker">05 · Риски и управление</div>
+    <h2>Что может пойти не так<br>и как мы это закрываем</h2>
+
+    <table>
+      <thead>
+        <tr><th style="width:26%">Риск</th><th style="width:12%">Вероятность</th><th style="width:12%">Влияние</th><th style="width:50%">Что делаем</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Payme/Click затягивают онбординг</td><td><span class="pill amber">Средняя</span></td><td><span class="pill red">Высокое</span></td><td>Начинаем в месяц 1; на старте принимаем наличные; юрист готовит документы заранее; запасной провайдер — Uzum.</td></tr>
+        <tr><td>Рестораны не подключаются</td><td><span class="pill red">Высокая</span></td><td><span class="pill amber">Среднее</span></td><td>20 личных встреч; бесплатный онбординг и фото; комиссия 10–12%; первые 3 месяца без абонплаты.</td></tr>
+        <tr><td>Не хватает курьеров</td><td><span class="pill amber">Средняя</span></td><td><span class="pill red">Высокое</span></td><td>Гарантированная оплата за выход; термосумки; гибкий график; выплаты каждую неделю.</td></tr>
+        <tr><td>Расползание объёма</td><td><span class="pill red">Высокая</span></td><td><span class="pill red">Высокое</span></td><td>Фиксированный MVP: 3 роли, без чата, программы лояльности, микросервисов и «умных» рекомендаций.</td></tr>
+        <tr><td>Утечка данных или взлом</td><td><span class="pill green">Низкая</span></td><td><span class="pill red">Высокое</span></td><td>HTTPS, бэкапы, rate limit, не храним карты; базовый аудит безопасности из резерва перед публичным запуском.</td></tr>
+        <tr><td>Курс сума и рост тарифов</td><td><span class="pill amber">Средняя</span></td><td><span class="pill amber">Среднее</span></td><td>Резерв $1 480; ежемесячный пересмотр сметы; оплата серверов в USD, локальных расходов — в сумах.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="two-col" style="margin-top:6mm">
+      <div>
+        <div class="kicker">Как мы отчитываемся</div>
+        <ul class="check-list">
+          <li>Отдельный счёт и карта проекта — не смешиваем с личными деньгами.</li>
+          <li>Ежемесячный отчёт «план / факт» с чеками и скриншотами счетов.</li>
+          <li>Закупки дороже $100 — только с согласия обоих основателей.</li>
+          <li>Инвестор видит dashboard: заказы, рестораны, курьеры, CAC, повторные заказы.</li>
+          <li>Резерв расходуется только с письменного согласия инвестора.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="kicker">Что не входит в бюджет</div>
+        <ul class="x-list">
+          <li>Аренда офиса — комнату даёт университет.</li>
+          <li>Зарплаты и найм в штат — работают два основателя.</li>
+          <li>Ноутбуки и телефоны основателей, кроме одного тестового Android.</li>
+          <li>Дорогой ребрендинг, агентства, ТВ и билборды.</li>
+          <li>Транспорт для курьеров, склад, закупка еды и упаковки.</li>
+          <li>Юрлица за рубежом и «страховочные» счета в других юрисдикциях.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="closing">
+      <h3>Что получает инвестор за $10 000</h3>
+      <p>Работающий продукт с тремя ролями, пилот в одном районе Ташкента с реальными заказами, данные по юнит-экономике и команду, которая умеет доводить продукт до метрик. Этого достаточно, чтобы принять решение о следующем раунде на основе фактов.</p>
+      <div class="url">github.com/IsMaN-programmer/Uzbite</div>
+    </div>
+
+    <div class="footnote">Документ не является юридической или инвестиционной консультацией. Цены и тарифы — ориентировочные на ноябрь 2026. Перед публичным запуском необходима проверка юриста по персональным данным и платёжным требованиям Узбекистана. По закону в редакции марта 2026 обязательной локализации подлежат биометрические, генетические данные и данные пользователей телеком-операторов; данные доставки могут храниться за рубежом при соблюдении условий трансграничной передачи.</div>
+  </main>
+
+  <footer class="pf"><span>UzBite · план использования инвестиций</span><span>07 / 07</span></footer>
+</section>
+
+</body>
+</html>

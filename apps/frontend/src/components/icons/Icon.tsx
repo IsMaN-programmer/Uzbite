@@ -3,7 +3,7 @@ const paths:Record<string,string>={
  home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  search:'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
  orders:'M7 4h10l3 4v13H4V8zM4 8h16M9 12h6m-6 4h4M9 4V2m6 2V2',
- basket:'m3 8 2 12h14l2-12zM8 8l4-6 4 6M9 12v4m6-4v4M2 8h20',
+ basket:'M7 8h10a2 2 0 0 1 2 1.8l.9 8.5A2.4 2.4 0 0 1 17.5 21h-11a2.4 2.4 0 0 1-2.4-2.7L5 9.8A2 2 0 0 1 7 8Zm2 0V6.1a3 3 0 0 1 6 0V8m-6 5.5c.6 1.2 1.6 2 3 2s2.4-.8 3-2',
  user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a8 7 0 0 1 16 0v2',
  heart:'M20.2 5.3a5 5 0 0 0-7.1 0L12 6.5l-1.1-1.2a5 5 0 0 0-7.1 7.1L12 21l8.2-8.6a5 5 0 0 0 0-7.1',
  comments:'M21 11a8.5 8.5 0 0 1-9 8H7l-5 3 1.5-6A8 8 0 0 1 3 11a9 8 0 0 1 18 0M8 10h8m-8 4h5',
@@ -19,6 +19,7 @@ const paths:Record<string,string>={
  eyeOff:'m3 3 18 18M10.6 5.1A12 12 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.7M6.3 6.3A18 18 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.7-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2',
  bicycle:'M9 5h4m-2 0 4 12M5 17l6-9h6l3 9M5 17h10M17 5h3l1 3M9 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0M23 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+ approx:'M3 9.25c2.2-2.3 4.8-2.3 9 0s6.8 2.3 9 0m-18 5.5c2.2-2.3 4.8-2.3 9 0s6.8 2.3 9 0',
  refresh:'M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3a7 7 0 0 0 11.6-2',
  card:'M3 5h18v14H3zM3 10h18M7 15h4',
  cash:'M2 6h20v12H2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 10v4m14-4v4',
@@ -31,7 +32,7 @@ const paths:Record<string,string>={
  camera:'M3 7h4l2-3h6l2 3h4v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  upload:'M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6',
  video:'M3 5h13v14H3zM16 10l5-4v12l-5-4',
- play:'m8 4 12 8-12 8z',pause:'M7 4v16m10-16v16',back:'m14 5-7 7 7 7',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',down:'m6 9 6 6 6-6',
+ play:'M8 5.5 20 12 8 18.5z',pause:'M7 4v16m10-16v16',back:'m14 5-7 7 7 7',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',down:'m6 9 6 6 6-6',
  close:'m5 5 14 14M5 19 19 5',check:'m4 12 5 5L20 6',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
  filter:'M3 5h18M6 12h12m-8 7h4M8 3v4m8 3v4m-4 3v4',plus:'M12 4v16M4 12h16',minus:'M4 12h16',
  cardView:'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2',
@@ -44,9 +45,11 @@ const paths:Record<string,string>={
  telegram:'m21 3-7 18-4-7-7-4zM10 14 21 3',
  shield:'m12 2 9 4v6c0 6-9 10-9 10S3 18 3 12V6zM8 12l3 3 5-6',
  volume:'M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16',
+ mic:'M9 6a3 3 0 1 1 6 0v6a3 3 0 0 1-6 0V6M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6',
  muted:'M4 9h4l5-5v16l-5-5H4zM17 9l5 6m-5 0 5-6',
+ sparkles:'M9 5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
  spark:'m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z',follow:'M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2a8 7 0 0 1 11-6m4 1v8m-4-4h8',
  followers:'M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2a8 7 0 0 1 15 0v2M18 4a4 4 0 0 1 0 7m1 3a7 7 0 0 1 3 7'
 };
 const aliases:Record<string,string>={cart:'basket',comment:'comments',profile:'user',rating:'star',status:'clock',history:'clock',payment:'card',file:'upload',increase:'plus',decrease:'minus',view:'eye',subscription:'follow',liked:'heart',categories:'menu',open:'clock',closed:'clock',notification:'notifications',bell:'notifications',bag:'basket'};
-export function Icon({name,size=24,filled=false,...props}:SVGProps<SVGSVGElement>&{name:string;size?:number;filled?:boolean}){return <svg width={size} height={size} viewBox="0 0 24 24" fill={filled?'currentColor':'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{name === 'help' ? <><circle cx="12" cy="12" r="9"/><path d="M9.5 8.5a2.5 2.5 0 0 1 5 0c0 1.75-2.5 2-2.5 4"/><circle cx="12" cy="16.5" r=".8" fill="currentColor" stroke="none"/></> : <path d={paths[aliases[name]??name]??paths.dish}/>}</svg>;}
+export function Icon({name,size=24,filled=false,...props}:SVGProps<SVGSVGElement>&{name:string;size?:number;filled?:boolean}){return <svg width={size} height={size} viewBox="0 0 24 24" fill={filled?'currentColor':'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{name === 'help' ? <><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.7 2.7 0 0 1 5.4 0c0 1.9-2.7 2.1-2.7 4.1"/><circle cx="12" cy="16.7" r=".9" fill="currentColor" stroke="none"/></> : <path d={paths[aliases[name]??name]??paths.dish}/>}</svg>;}

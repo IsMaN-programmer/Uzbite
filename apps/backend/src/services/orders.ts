@@ -1,8 +1,9 @@
 import { Prisma, type OrderStatus } from '@prisma/client';
 import { z } from 'zod';
 import { db } from '../config/database.js';
-import { receiptStorageReady } from '../config/env.js';
+import { demoOrderFlowEnabled, receiptStorageReady } from '../config/env.js';
 import { assert } from '../utils/errors.js';
+import { jsonValue } from '../utils/serialize.js';
 
 export const activeStatuses: OrderStatus[] = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'DELIVERING'];
 export const cartSchema = z.object({ items: z.array(z.object({ dishId: z.string().min(1).max(100), quantity: z.number().int().min(1).max(99) }).strict()).min(1).max(50) }).strict().refine(value => new Set(value.items.map(item => item.dishId)).size === value.items.length, { message: 'Повторяющиеся блюда недопустимы' });
@@ -27,3 +28,16 @@ export async function quoteCart(input: CartInput, tx: Prisma.TransactionClient =
   };
 }
 export const orderInclude = { items: true, restaurant: { select: { id: true, name: true, logoUrl: true, phone: true, telegram: true } }, payment: { select: { id: true, method: true, status: true, rejectionReason: true, receiptId: true } }, review: { select: { id: true, rating: true, text: true } } } as const;
+
+export async function orderRequiringReview(userId: string, tx: Prisma.TransactionClient = db) {
+  const order = await tx.order.findFirst({
+    where: { userId, status: 'DELIVERED' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: orderInclude,
+  });
+  return order?.review ? null : order;
+}
+
+export function orderDto(order: Prisma.OrderGetPayload<{ include: typeof orderInclude }>) {
+  return jsonValue({ ...order, demoProgress: demoOrderFlowEnabled && order.payment?.method === 'CASH' });
+}

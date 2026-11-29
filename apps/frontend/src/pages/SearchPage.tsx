@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CATALOG_CATEGORIES, DISCOVERY_SORTS, type DiscoverySort, type Page, type RestaurantSummary } from '@uzbite/shared';
@@ -8,7 +8,7 @@ import { useApp } from '../context/AppContext';
 import { Icon } from '../components/icons/Icon';
 import { Wordmark } from '../components/Wordmark';
 import { EmptyState, ErrorState, LoadingCards } from '../components/UI';
-import { Modal, primaryClass, secondaryClass, useCopy } from '../components/AccountPrimitives';
+import { Modal, secondaryClass, useCopy } from '../components/AccountPrimitives';
 import { DeliveryAddressPicker } from '../components/DeliveryAddressPicker';
 import { useDeliveryAddress } from '../lib/delivery';
 import { DiscoveryRestaurantCard } from '../components/DiscoveryRestaurantCard';
@@ -26,6 +26,7 @@ export default function SearchPage() {
   const [debounced, setDebounced] = useState(query);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [addressesOpen, setAddressesOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => { const timer = setTimeout(() => setDebounced(query), 300); return () => clearTimeout(timer); }, [query]);
 
   function update(values: Record<string, string | null>, resetPage = true) {
@@ -45,10 +46,24 @@ export default function SearchPage() {
     enabled: delivery.isSuccess,
     queryFn: async ({ signal }) => (await api.get('/restaurants', { signal, params: { q: debounced, category, open: openOnly, sort, page } })).data.data as Page<RestaurantSummary>,
   });
-  const filterCount = Number(openOnly) + Number(Boolean(category)) + Number(sort !== 'all');
+  const hasFilters = openOnly || Boolean(category) || sort !== 'all';
   function resetFilters() { update({ open: null, category: null, sort: null }); }
+  const categoryOptions = [
+    { value: null, label: t('all') },
+    ...CATALOG_CATEGORIES.map(value => ({ value, label: catalogCategoryLabel(value, language) })),
+  ];
+  const viewOptions = [
+    { value: 'cards', icon: 'cardView', label: c('Карточки', 'Kartochkalar', 'Cards') },
+    { value: 'list', icon: 'listView', label: c('Список', 'Ro‘yxat', 'List') },
+  ] as const;
+  const viewLabel = c('Вид ресторанов', 'Restoran ko‘rinishi', 'Restaurant view');
+  const filterLabel = c('Фильтры и сортировка', 'Filtrlar va saralash', 'Filters and sorting');
+  const filterButtonLabel = hasFilters
+    ? `${filterLabel} · ${c('Есть активные фильтры', 'Faol filtrlar bor', 'Filters active')}`
+    : filterLabel;
+  const addressLabel = c('Выбрать адрес доставки', 'Yetkazish manzilini tanlash', 'Choose delivery address');
   const sortLabels: Record<DiscoverySort, string> = {
-    all: t('all'),
+    all: c('По умолчанию', 'Standart tartib', 'Default order'),
     'price-asc': c('Самая низкая цена', 'Eng past narx', 'Lowest price'),
     'price-desc': c('Самая высокая цена', 'Eng yuqori narx', 'Highest price'),
     popular: c('По числу подписчиков', 'Obunachilar soni bo‘yicha', 'Most followed'),
@@ -57,37 +72,70 @@ export default function SearchPage() {
 
   return <section className="discovery-page" aria-labelledby="search-title">
     <header className="discovery-brand-row"><Wordmark withIcon/><h1 id="search-title">{t('search')}</h1></header>
-    <button type="button" className="discovery-address" onClick={() => setAddressesOpen(true)} aria-label={c('Выбрать адрес доставки', 'Yetkazish manzilini tanlash', 'Choose delivery address')}>
-      <Icon name="location" size={17}/><span>{address ? c('Доставка в', 'Yetkazish', 'Deliver to') : c('Доставка', 'Yetkazish', 'Delivery')}</span>
-      <strong>{delivery.isPending ? c('Загружаем адрес…', 'Manzil yuklanmoqda…', 'Loading address…') : address?.addressText ?? c('Выбрать адрес', 'Manzilni tanlang', 'Choose address')}</strong><Icon name="down" size={14}/>
+    <button type="button" className="discovery-address" onClick={() => setAddressesOpen(true)} aria-label={address ? addressLabel + ' · ' + address.addressText : addressLabel} aria-haspopup="dialog">
+      <span className="discovery-address-marker"><Icon name="location" size={18}/></span>
+      <span className="discovery-address-copy">
+        <span>{c('Адрес доставки', 'Yetkazish manzili', 'Delivery address')}</span>
+        <strong>{delivery.isPending ? c('Загружаем адрес…', 'Manzil yuklanmoqda…', 'Loading address…') : address?.addressText ?? c('Выбрать адрес', 'Manzilni tanlang', 'Choose address')}</strong>
+      </span>
+      <Icon name="down" size={16}/>
     </button>
     {delivery.isError && <button type="button" className="mb-4 text-xs text-brand" onClick={() => void delivery.refetch()}>{c('Не удалось загрузить адрес. Повторить', 'Manzil yuklanmadi. Qayta urinish', 'Could not load the address. Retry')}</button>}
-    <div className="discovery-search" role="search">
-      <Icon name="search" size={22}/><input type="search" aria-label={t('searchPlaceholder')} value={query} onChange={event => update({ q: event.target.value })} placeholder={t('searchPlaceholder')}/>
-      {query && <button type="button" onClick={() => update({ q: null })} aria-label={c('Очистить поиск', 'Qidiruvni tozalash', 'Clear search')}><Icon name="close" size={18}/></button>}
-    </div>
-    <div className="discovery-results-header">
-      <div><h2>{query || category ? c('Результаты поиска', 'Qidiruv natijalari', 'Search results') : c('Рестораны рядом', 'Yaqin restoranlar', 'Restaurants nearby')}</h2><p>{category ? catalogCategoryLabel(category, language) : c('Найдите свой любимый вкус', 'Sevimli ta’mingizni toping', 'Find your favorite taste')}</p></div>
-      <button type="button" className="discovery-filter-button" aria-label={c('Фильтры и сортировка', 'Filtrlar va saralash', 'Filters and sorting')} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)}><Icon name="filter" size={21}/>{filterCount > 0 && <span>{filterCount}</span>}</button>
+    <div className="discovery-toolbar">
+      <div className="discovery-search" role="search">
+        <Icon name="search" size={21}/>
+        <input ref={searchInput} type="search" aria-label={t('searchPlaceholder')} value={query} onChange={event => update({ q: event.target.value })} placeholder={t('searchPlaceholder')}/>
+        {query && <button type="button" onClick={() => { update({ q: null }); searchInput.current?.focus(); }} aria-label={c('Очистить поиск', 'Qidiruvni tozalash', 'Clear search')}><Icon name="close" size={18}/></button>}
+      </div>
+      <button type="button" className="discovery-filter-button" data-filtered={hasFilters} aria-label={filterButtonLabel} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
+        <Icon name="filter" size={22} strokeWidth={2}/>
+      </button>
+      <div className="discovery-categories" role="group" aria-label={c('Категории блюд', 'Taom toifalari', 'Food categories')}>
+        {categoryOptions.map(({ value, label }) => <button key={value ?? 'all'} type="button" data-category={value ?? 'all'} aria-pressed={(category ?? null) === value} onClick={() => update({ category: value })}>{label}</button>)}
+      </div>
+      <div className="discovery-results-header">
+        <div className="discovery-results-title">
+          <h2>{query || category ? c('Результаты поиска', 'Qidiruv natijalari', 'Search results') : c('Рестораны рядом', 'Yaqin restoranlar', 'Restaurants nearby')}</h2>
+          {result.data && <span className="discovery-result-count" aria-hidden="true">{new Intl.NumberFormat(language).format(result.data.total)}</span>}
+          {category && <p>{catalogCategoryLabel(category, language)}</p>}
+        </div>
+        <fieldset className="discovery-view-toggle" data-view={view}>
+          <legend className="sr-only">{viewLabel}</legend>
+          {viewOptions.map(({ value, icon, label }) => <label key={value}>
+            <input type="radio" className="sr-only" name="discovery-view" value={value} checked={view === value} onChange={() => update({ view: value === 'cards' ? null : value }, false)}/>
+            <Icon name={icon} size={19}/><span className="sr-only">{label}</span>
+          </label>)}
+        </fieldset>
+      </div>
     </div>
     <p className="sr-only" role="status">{c('Найдено ресторанов', 'Topilgan restoranlar', 'Restaurants found')}: {result.data?.total ?? '…'}</p>
     <div aria-busy={result.isFetching} className={view === 'cards' ? 'discovery-cards' : 'discovery-list'}>
-      {result.isPending ? <LoadingCards/> : result.isError ? <ErrorState message={friendlyError(result.error)} retry={() => void result.refetch()}/> : !result.data.items.length ? <EmptyState icon="search" title={t('noResults')} description={filterCount > 0 ? c('Измените выбранные фильтры.', 'Tanlangan filtrlarni o‘zgartiring.', 'Try changing your filters.') : t('noResultsText')}>{filterCount > 0 && <button type="button" className={secondaryClass} onClick={resetFilters}>{c('Сбросить фильтры', 'Filtrlarni tozalash', 'Reset filters')}</button>}</EmptyState> : result.data.items.map(restaurant => <DiscoveryRestaurantCard key={restaurant.id} restaurant={restaurant} view={view}/>)}
+      {result.isPending ? <LoadingCards/> : result.isError ? <ErrorState message={friendlyError(result.error)} retry={() => void result.refetch()}/> : !result.data.items.length ? <EmptyState icon="search" title={t('noResults')} description={hasFilters ? c('Измените выбранные фильтры.', 'Tanlangan filtrlarni o‘zgartiring.', 'Try changing your filters.') : t('noResultsText')}>{hasFilters && <button type="button" className={secondaryClass} onClick={resetFilters}>{c('Сбросить фильтры', 'Filtrlarni tozalash', 'Reset filters')}</button>}</EmptyState> : result.data.items.map(restaurant => <DiscoveryRestaurantCard key={restaurant.id} restaurant={restaurant} view={view}/>)}
     </div>
     {(page > 1 || result.data?.hasMore) && <div className="mt-7 flex justify-center gap-4">
       {page > 1 && <button type="button" className="button-secondary" onClick={() => { update({ page: String(page - 1) }, false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name="back" size={17}/>{page - 1}</button>}
       {result.data?.hasMore && <button type="button" className="button-secondary" onClick={() => { update({ page: String(page + 1) }, false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('loadMore')}<Icon name="arrow" size={17}/></button>}
     </div>}
     {addressesOpen && <DeliveryAddressPicker onClose={() => setAddressesOpen(false)}/>}
-    {filtersOpen && <Modal title={c('Фильтры и сортировка', 'Filtrlar va saralash', 'Filters and sorting')} onClose={() => setFiltersOpen(false)}>
-      <div className="space-y-6">
+    {filtersOpen && <Modal title={filterLabel} onClose={() => setFiltersOpen(false)}>
+      <div className="discovery-filter-fields space-y-6">
         <label className="flex min-h-11 items-center justify-between gap-4 text-sm"><span>{c('Только открытые рестораны', 'Faqat ochiq restoranlar', 'Open restaurants only')}</span><input type="checkbox" checked={openOnly} onChange={event => update({ open: event.target.checked ? 'true' : null })} className="size-5 accent-brand"/></label>
         <fieldset><legend className="mb-3 text-sm font-semibold">{c('Категория', 'Toifa', 'Category')}</legend>
-          <div className="flex flex-wrap gap-2"><button type="button" className="food-chip" aria-pressed={!category} onClick={() => update({ category: null })}>{t('all')}</button>{CATALOG_CATEGORIES.map(value => <button type="button" key={value} className="food-chip" aria-pressed={category === value} onClick={() => update({ category: value })}>{catalogCategoryLabel(value, language)}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{categoryOptions.map(({ value, label }) => <button type="button" key={value ?? 'all'} className="food-chip" aria-pressed={(category ?? null) === value} onClick={() => update({ category: value })}>{label}</button>)}</div>
         </fieldset>
-        <label className="grid gap-3 text-sm font-semibold">{c('Сортировка', 'Saralash', 'Sort by')}<select className="input" value={sort} onChange={event => update({ sort: event.target.value === 'all' ? null : event.target.value })}>{DISCOVERY_SORTS.map(value => <option value={value} key={value}>{sortLabels[value]}</option>)}</select></label>
-        <fieldset><legend className="mb-3 text-sm font-semibold">{c('Вид ресторанов', 'Restoran ko‘rinishi', 'Restaurant view')}</legend><div className="flex gap-3"><button type="button" className="food-chip" aria-pressed={view === 'cards'} onClick={() => update({ view: null }, false)}><Icon name="cardView" size={17}/>{c('Карточки', 'Kartochkalar', 'Cards')}</button><button type="button" className="food-chip" aria-pressed={view === 'list'} onClick={() => update({ view: 'list' }, false)}><Icon name="listView" size={17}/>{c('Список', 'Ro‘yxat', 'List')}</button></div></fieldset>
-        <div className="flex gap-3 border-t border-[var(--border)] pt-5"><button type="button" className={secondaryClass} onClick={resetFilters}>{c('Сбросить', 'Tozalash', 'Reset')}</button><button type="button" className={primaryClass + ' flex-1'} onClick={() => setFiltersOpen(false)}>{c('Показать', 'Ko‘rsatish', 'Show')}{result.data && ' · ' + result.data.total}</button></div>
+        <fieldset className="discovery-sort">
+          <legend><Icon name="sort" size={18} strokeWidth={2}/>{c('Сортировка', 'Saralash', 'Sort by')}</legend>
+          <div className="discovery-sort-options">
+            {DISCOVERY_SORTS.map(value => <label key={value}>
+              <input type="radio" className="sr-only" name="discovery-sort" value={value} checked={sort === value} onChange={() => update({ sort: value === 'all' ? null : value })}/>
+              <span>{sortLabels[value]}</span><span className="discovery-sort-indicator" aria-hidden="true"><Icon name="check" size={13} strokeWidth={2.5}/></span>
+            </label>)}
+          </div>
+        </fieldset>
+        <fieldset className="discovery-sheet-view"><legend className="mb-3 text-sm font-semibold">{viewLabel}</legend><div className="flex gap-3">
+          {viewOptions.map(({ value, icon, label }) => <button type="button" key={value} className="food-chip" aria-pressed={view === value} onClick={() => update({ view: value === 'cards' ? null : value }, false)}><Icon name={icon} size={17}/>{label}</button>)}
+        </div></fieldset>
+        <div className="flex gap-3 border-t border-[var(--border)] pt-5"><button type="button" className={secondaryClass} onClick={resetFilters}>{c('Сбросить', 'Tozalash', 'Reset')}</button><button type="button" className="food-primary flex-1" onClick={() => setFiltersOpen(false)}>{c('Показать', 'Ko‘rsatish', 'Show')}</button></div>
       </div>
     </Modal>}
   </section>;

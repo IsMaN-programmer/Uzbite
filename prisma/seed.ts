@@ -145,7 +145,12 @@ async function main() {
       };
       await prisma.dish.upsert({
         where: { id: dish.id },
-        create: { id: dish.id, restaurantId: restaurant.id, ...dishData },
+        create: {
+          id: dish.id,
+          restaurantId: restaurant.id,
+          ...dishData,
+          ...(dish.id === 'dish-pasta' && { caloriesKcal: 446, proteinGrams: 18, fatGrams: 14, carbsGrams: 62 }),
+        },
         update: dishData,
       });
     }

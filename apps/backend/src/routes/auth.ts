@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from '../config/database.js';
@@ -14,13 +15,36 @@ const email = z.string().trim().pipe(z.email().max(254)).transform(s => s.toLowe
 const password = z.string().min(8).max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Пароль должен занимать не больше 72 байт');
 const registerSchema = z.object({ email, password, language: z.enum(['ru', 'uz', 'en']).default('ru'), theme: z.enum(['light', 'dark']).default('light') }).strict();
 const loginSchema = z.object({ email, password: z.string().min(1).max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Пароль должен занимать не больше 72 байт') }).strict();
+
+async function createUserAccount(input: z.infer<typeof registerSchema>) {
+  const passwordHash = await bcrypt.hash(input.password, 12);
+  for (let attempt = 1; ; attempt++) {
+    const handle = `user_${crypto.randomUUID().slice(0, 8)}`;
+    try {
+      return await db.user.create({
+        data: {
+          email: input.email,
+          name: handle,
+          username: handle,
+          passwordHash,
+          role: 'USER',
+          settings: { create: { language: input.language, theme: input.theme } },
+        },
+        select: { ...publicUserSelect, tokenVersion: true },
+      });
+    } catch (error) {
+      if (attempt === 4 || !(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
+      const target = error.meta?.target;
+      if (!Array.isArray(target) || target.length !== 1 || target[0] !== 'username') throw error;
+    }
+  }
+}
+
 export const authRouter = Router();
 authRouter.get('/csrf', csrfIssue);
 authRouter.post('/register', rateLimit('register', env.NODE_ENV === 'production' ? 10 : 100, 3600), async (req, res) => {
   const input = registerSchema.parse(req.body);
-  const handle = `user_${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}`;
-  const passwordHash = await bcrypt.hash(input.password, 12);
-  const user = await db.user.create({ data: { email: input.email, name: handle, username: handle, passwordHash, role: 'USER', settings: { create: { language: input.language, theme: input.theme } } }, select: { ...publicUserSelect, tokenVersion: true } });
+  const user = await createUserAccount(input);
   await createSession(res, user);
   const { tokenVersion: _version, ...safe } = user;
   res.status(201).json({ data: { ...safe, name: safe.username, nickname: safe.username } });

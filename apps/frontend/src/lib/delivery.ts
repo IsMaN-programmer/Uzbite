@@ -2,8 +2,15 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import type { DeliveryAddressSelection } from '@uzbite/shared';
 import { api } from './api';
 
+function invalidateRestaurantEstimates(client: QueryClient) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ['restaurants'] }),
+    client.invalidateQueries({ queryKey: ['restaurant'] }),
+  ]);
+}
+
 export function invalidateDeliveryContext(client: QueryClient) {
-  return Promise.all([client.invalidateQueries({ queryKey: ['delivery-address'] }), client.invalidateQueries({ queryKey: ['restaurants'] })]);
+  return Promise.all([client.invalidateQueries({ queryKey: ['delivery-address'] }), invalidateRestaurantEstimates(client)]);
 }
 
 export function useDeliveryAddress() {
@@ -16,7 +23,7 @@ export function useSelectDeliveryAddress(onSelected?: () => void) {
     mutationFn: async (addressId: string) => (await api.put<{ data: DeliveryAddressSelection }>('/addresses/delivery', { addressId })).data.data,
     onSuccess: selection => {
       client.setQueryData(['delivery-address'], selection);
-      void client.invalidateQueries({ queryKey: ['restaurants'] });
+      void invalidateRestaurantEstimates(client);
       onSelected?.();
     },
   });

@@ -4,12 +4,13 @@ import { db } from '../config/database.js';
 import { requireAuth } from '../middleware/auth.js';
 import { assert } from '../utils/errors.js';
 import { deliveryAddressForUser } from '../services/delivery.js';
+import { commentSchema } from '../utils/validators.js';
 
 const addressFields = {
   latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
   addressText: z.string().trim().min(5).max(500), label: z.string().trim().min(1).max(80),
   entrance: z.string().trim().max(30), floor: z.string().trim().max(20),
-  apartment: z.string().trim().max(30), comment: z.string().trim().max(500),
+  apartment: z.string().trim().max(30), comment: commentSchema,
   isDefault: z.boolean(),
 };
 export const addressSchema = z.object({

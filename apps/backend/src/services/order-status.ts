@@ -12,7 +12,10 @@ const paymentTransitions: Record<PaymentStatus, PaymentStatus[]> = {
   AWAITING_PAYMENT: ['PAID'], AWAITING_CONFIRMATION: ['PAID', 'REJECTED'], PAID: [], REJECTED: [],
 };
 
-/** Private service for the developer CLI; intentionally has no customer HTTP route. */
+export function nextOrderStage(status: OrderStatus) {
+  return transitions[status].find(next => next !== 'CANCELLED');
+}
+
 export async function updateOrderState(orderId: string, nextStatus: OrderStatus, paymentStatus?: PaymentStatus, rejectionReason?: string) {
   return db.$transaction(async tx => {
     const existing = await tx.order.findUnique({ where: { id: orderId }, include: { payment: true } });

@@ -1,6 +1,7 @@
 export type Language='ru'|'uz'|'en';
 const messages={
  home:['Главная','Asosiy','Home'],search:['Поиск','Qidiruv','Explore'],orders:['Заказы','Buyurtmalar','Orders'],profile:['Профиль','Profil','Profile'],
+ inCart:['В корзине','Savatda','In bag'],viewCart:['В корзине. Открыть заказы','Savatda. Buyurtmalarni ochish','In bag. Open orders'],
  cartStorageUnavailable:['Браузер не сохраняет корзину. Она доступна до закрытия страницы.','Brauzer savatni saqlamayapti. U sahifa yopilguncha mavjud.','Your browser cannot save this bag. It is available until the page closes.'],
  markRead:['Отметить прочитанным','Oʻqilgan deb belgilash','Mark as read'], darkTheme:['Тёмная тема','Tungi koʻrinish','Dark theme'],lightTheme:['Светлая тема','Yorugʻ koʻrinish','Light theme'],navigation:['Навигация','Navigatsiya','Navigation'],
  feed:['Для вас','Siz uchun','For you'],following:['Подписки','Obunalar','Following'],tagline:['Вкус в каждом кадре','Har kadrda lazzat','A taste in every frame'],
@@ -22,7 +23,7 @@ const messages={
  cancel:['Отмена','Bekor qilish','Cancel'],replace:['Очистить и добавить','Tozalash va qoʻshish','Replace and add'],replaceTitle:['Начнём новую корзину?','Yangi savat ochamizmi?','Start a new bag?'],
  replaceText:['В корзине уже есть блюда другого ресторана. Очистить корзину и добавить новое блюдо?','Savatda boshqa restoran taomlari bor. Tozalab, yangi taom qoʻshilsinmi?','Your bag has dishes from another restaurant. Clear it and add this dish?'],
  added:['Добавлено в корзину','Savatga qoʻshildi','Added to your bag'],about:['О ресторане','Restoran haqida','About the restaurant'],
- noReviews:['Первый отзыв — после первого доставленного заказа','Birinchi sharh — yetkazilgan buyurtmadan soʻng','The first review starts with a delivered order'],verified:['Подтверждённый заказ','Tasdiqlangan buyurtma','Verified order'],
+ noReviews:['Первый отзыв — после первого доставленного заказа','Birinchi sharh — yetkazilgan buyurtmadan soʻng','The first review starts with a delivered order'],
  unavailable:['Блюдо недоступно','Taom mavjud emas','Dish unavailable'],minOrder:['Мин. заказ','Eng kam buyurtma','Minimum order'],delivery:['Доставка','Yetkazish','Delivery'],
  videoUnavailable:['Видео недоступно. Можно посмотреть блюдо в меню.','Video mavjud emas. Taomni menyuda koʻring.','Video unavailable. Find the dish on the menu.'],
  connection:['Нет подключения к интернету','Internet aloqasi yoʻq','You’re offline'],footer:['Сделано с аппетитом в Узбекистане','Oʻzbekistonda ishtiyoq bilan yaratilgan','Made with an appetite in Uzbekistan'],

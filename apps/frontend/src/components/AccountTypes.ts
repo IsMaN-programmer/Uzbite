@@ -1,3 +1,5 @@
+import type { PaginatedCollection } from '../lib/pagination';
+
 export interface SavedAddress {
   id: string;
   label: string;
@@ -30,6 +32,7 @@ export interface UserOrder {
   restaurantName?: string;
   restaurant?: { id: string; name: string; logoUrl?: string; imageUrl?: string; coverUrl?: string; phone?: string | null; telegram?: string | null };
   status: 'PENDING_ACCEPTANCE' | 'ACCEPTED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  demoProgress?: boolean;
   payment: { method: 'CASH' | 'CARD'; status: string; rejectionReason?: string | null } | null;
   items: OrderItem[];
   subtotal: number;
@@ -42,6 +45,8 @@ export interface UserOrder {
   updatedAt: string;
   review?: { id: string } | null;
 }
+
+export type ActiveOrders = PaginatedCollection<UserOrder> & { requiredReview: UserOrder | null };
 
 export interface Quote {
   restaurant: { id: string; name: string; logoUrl?: string; isOpen: boolean; minOrder: number; cardPaymentAvailable: boolean; paymentDetails?: string | null; paymentQrUrl?: string | null; paymentInstructions?: string | null };
