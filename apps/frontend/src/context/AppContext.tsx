@@ -2,7 +2,7 @@ import {createContext,useCallback,useContext,useEffect,useRef,useState,type Reac
 import {useQueryClient} from '@tanstack/react-query';
 import {io,type Socket} from 'socket.io-client';
 import {isAxiosError} from 'axios';
-import {api,friendlyError} from '../lib/api';
+import {api,friendlyError,isMobileLocal} from '../lib/api';
 import {translate,type Language} from '../lib/i18n';
 import {loadCart,saveCart,type CartItem,type CartDish} from '../lib/cartStorage';
 import {CartReplacementDialog} from '../components/CartReplacementDialog';
@@ -60,7 +60,7 @@ export function AppProvider({children}:{children:ReactNode}){
  useEffect(()=>{storePreference('uzbite-theme',theme);document.documentElement.dataset.theme=theme;},[theme]);
  useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(id);},[toast]);
  useEffect(()=>{
-  if(!user)return;
+  if(!user||isMobileLocal)return;
   const sessionUserId=user.id;let active=true;let recovery:Promise<void>|undefined;let recoveryAttempted=false;let retryTimer:ReturnType<typeof setTimeout>|undefined;
   const socket=io({withCredentials:true,reconnection:true});socketRef.current=socket;
   const sync=()=>{void queryClient.invalidateQueries({queryKey:['orders']});void queryClient.invalidateQueries({queryKey:['notifications']});};

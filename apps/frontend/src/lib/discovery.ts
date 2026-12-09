@@ -12,6 +12,7 @@ const categories: Record<string, { uz: string; en: string; icon: string; tint: s
   'Напитки': { uz: 'Ichimliklar', en: 'Drinks', icon: '🧋', tint: '#f1e6ef' },
   'Завтраки': { uz: 'Nonushta', en: 'Breakfast', icon: '🍳', tint: '#f7f0de' },
   'Закуски': { uz: 'Gazaklar', en: 'Sides', icon: '🍟', tint: '#f4ebdf' },
+  'Десерты': { uz: 'Shirinliklar', en: 'Desserts', icon: '🍰', tint: '#f7e9e4' },
   'Роллы': { uz: 'Rollar', en: 'Rolls', icon: '🍣', tint: '#e7efeb' },
   'Рис': { uz: 'Guruch', en: 'Rice', icon: '🍚', tint: '#e9ecef' },
 };

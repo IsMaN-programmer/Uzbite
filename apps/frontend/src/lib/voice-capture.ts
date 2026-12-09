@@ -1,3 +1,5 @@
+import { androidBridge } from './android-bridge';
+
 type SpeechResult = ArrayLike<{ transcript: string }> & { isFinal: boolean };
 interface SpeechResultEvent { results: ArrayLike<SpeechResult> }
 
@@ -27,7 +29,56 @@ const followUpPauseMs = 2800;
 const initialSilenceMs = 10000;
 const maxCaptureMs = 45000;
 
+function createAndroidVoiceCapture(bridge: NonNullable<ReturnType<typeof androidBridge>>, language: string, callbacks: CaptureCallbacks) {
+  const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let text = '';
+  let closed = false;
+  let stopping = false;
+  function send(type: string) { bridge.postMessage(JSON.stringify({ type, id, language })); }
+  function cancel() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    window.removeEventListener('uzbite-speech', receive);
+    send('speech-cancel');
+  }
+  function complete(error?: string) {
+    if (closed) return;
+    cancel();
+    callbacks.onFinish(text, error ?? (text ? undefined : 'no-speech'));
+  }
+  function receive(event: Event) {
+    const speech = (event as CustomEvent<{ id: string; type: string; text?: string; error?: string }>).detail;
+    if (speech?.id !== id || closed) return;
+    if (speech.type === 'ready') callbacks.onListening();
+    if (speech.type === 'text' || speech.type === 'result') {
+      text = speech.text?.trim() || text;
+      callbacks.onText(text);
+    }
+    if (speech.type === 'result') complete();
+    if (speech.type === 'error') complete(stopping && text ? undefined : speech.error ?? 'unavailable');
+  }
+  return {
+    native: true,
+    start() {
+      window.addEventListener('uzbite-speech', receive);
+      timer = setTimeout(() => complete(text ? undefined : 'unavailable'), maxCaptureMs + 15000);
+      send('speech-start');
+    },
+    finish() {
+      if (closed || stopping) return;
+      stopping = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => complete(), 1800);
+      send('speech-finish');
+    },
+    cancel,
+  };
+}
 export function createVoiceCapture(language: string, callbacks: CaptureCallbacks) {
+  const bridge = androidBridge();
+  if (bridge) return createAndroidVoiceCapture(bridge, language, callbacks);
   const browser = window as Window & {
     SpeechRecognition?: SpeechConstructor;
     webkitSpeechRecognition?: SpeechConstructor;
@@ -142,6 +193,7 @@ export function createVoiceCapture(language: string, callbacks: CaptureCallbacks
   };
 
   return {
+    native: false,
     start() {
       durationTimer = setTimeout(finish, maxCaptureMs);
       startRecognition();

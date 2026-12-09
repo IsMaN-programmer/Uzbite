@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '../context/AppContext';
-import { api, friendlyError } from '../lib/api';
+import { api, friendlyError, isMobileLocal } from '../lib/api';
 import { Icon } from './icons/Icon';
 import { FormError, Modal, money, useCopy } from './AccountPrimitives';
 import type { UserOrder } from './AccountTypes';
@@ -41,7 +41,7 @@ function useOrderPresentation(order: UserOrder) {
 function OrderStatusHero({ order }: { order: UserOrder }) {
   const { c, label, updated, restaurantName } = useOrderPresentation(order);
   return <div className={'order-status-hero ' + (order.status === 'DELIVERED' ? 'order-status-hero--delivered' : order.status === 'CANCELLED' ? 'order-status-hero--cancelled' : '')}>
-    <p>{order.demoProgress && isActiveOrder(order) ? c('Демо-режим', 'Demo rejimi', 'Demo mode') : c('Текущий статус', 'Joriy holat', 'Current status')}</p>
+    <p>{!isMobileLocal && order.demoProgress && isActiveOrder(order) ? c('Демо-режим', 'Demo rejimi', 'Demo mode') : c('Текущий статус', 'Joriy holat', 'Current status')}</p>
     <h3 aria-live="polite">{label}</h3>
     <div className="order-status-meta">
       <span>{c('Обновлено в', 'Yangilandi', 'Updated at')} {updated}</span>

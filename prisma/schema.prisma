@@ -66,6 +66,8 @@ model User {
   likes             Like[]
   comments          Comment[]
   follows           Follow[]
+  favorites         RestaurantFavorite[]
+  dishFavorites     DishFavorite[]
   reviews           Review[]
   orders            Order[]
   notifications     Notification[]
@@ -140,6 +142,7 @@ model Restaurant {
   dishes              Dish[]
   posts               Post[]
   follows             Follow[]
+  favorites           RestaurantFavorite[]
   reviews             Review[]
   orders              Order[]
 
@@ -194,6 +197,7 @@ model Dish {
   category     RestaurantCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   posts        Post[]
   orderItems   OrderItem[]
+  favorites    DishFavorite[]
 
   @@index([restaurantId, isAvailable])
   @@index([catalogCategory, isAvailable, restaurantId])
@@ -271,6 +275,28 @@ model Follow {
 
   @@id([userId, restaurantId])
   @@index([restaurantId])
+}
+
+model RestaurantFavorite {
+  userId       String
+  restaurantId String
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, restaurantId])
+  @@index([restaurantId])
+}
+
+model DishFavorite {
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dishId])
+  @@index([dishId])
 }
 
 model Review {

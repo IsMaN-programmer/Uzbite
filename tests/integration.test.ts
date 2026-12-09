@@ -156,6 +156,43 @@ test('Catalog searches restaurants, dishes and categories with real media; profi
   assert.notEqual(((first.data as Json).items as Json[])[0]?.id, ((second.data as Json).items as Json[])[0]?.id);
   assert.equal((await alice.request('GET', '/restaurants?sort=fastest')).status, 400);
 });
+test('Restaurant favorites are private, idempotent, and combine with discovery filters', async () => {
+  const endpoint = '/restaurants/rest-basilico/favorite';
+  const guest = new BrowserSession();
+  await guest.init();
+  assert.equal((await guest.request('PUT', endpoint, { favorite: true })).status, 401);
+  assert.equal((await alice.request('PUT', endpoint, { favorite: 'true' })).status, 400);
+
+  const saves = await Promise.all([
+    alice.request('PUT', endpoint, { favorite: true }),
+    alice.request('PUT', endpoint, { favorite: true }),
+  ]);
+  for (const save of saves) {
+    assert.equal(save.status, 200);
+    assert.deepEqual(save.data, { isFavorite: true });
+  }
+
+  const aliceFavorites = await alice.request('GET', '/restaurants?favorite=true&category=FOREIGN');
+  assert.equal(aliceFavorites.status, 200);
+  assert.equal((aliceFavorites.data as Json).total, 1);
+  assert.deepEqual(((aliceFavorites.data as Json).items as Json[]).map(item => [item.id, item.isFavorite]), [['rest-basilico', true]]);
+
+  const excluded = await alice.request('GET', '/restaurants?favorite=true&category=FAST_FOOD');
+  assert.deepEqual((excluded.data as Json).items, []);
+  for (const viewer of [bob, guest]) {
+    const favorites = await viewer.request('GET', '/restaurants?favorite=true');
+    assert.equal(favorites.status, 200);
+    assert.equal((favorites.data as Json).total, 0);
+    const restaurant = await viewer.request('GET', '/restaurants/rest-basilico');
+    assert.equal((restaurant.data as Json).isFavorite, false);
+  }
+
+  assert.equal((await alice.request('PUT', endpoint, { favorite: false })).status, 200);
+  assert.equal((await alice.request('PUT', endpoint, { favorite: false })).status, 200);
+  const afterRemoval = await alice.request('GET', '/restaurants?favorite=true');
+  assert.equal((afterRemoval.data as Json).total, 0);
+});
+
 test('Discovery uses dish categories and ranks their available prices before paginating', async () => {
   const menus = await db.dish.groupBy({
     by: ['restaurantId'], where: { catalogCategory: 'DRINKS', isAvailable: true }, _min: { price: true }, _max: { price: true },

@@ -2,7 +2,23 @@ import {Link} from 'react-router-dom';
 import type {RestaurantSummary} from '@uzbite/shared';
 import {Icon} from './icons/Icon';
 import {useApp} from '../context/AppContext';
-export function MapLink({restaurant,compact=false,className='',icon='map'}:{restaurant:Pick<RestaurantSummary,'latitude'|'longitude'|'name'>;compact?:boolean;className?:string;icon?:string}){const{t}=useApp();return <a href={`https://yandex.uz/maps/?pt=${restaurant.longitude},${restaurant.latitude}&z=16&l=map`} target="_blank" rel="noopener noreferrer" aria-label={`${t('map')}: ${restaurant.name}`} className={`${compact?'icon-button':'button-secondary'} ${className}`}><Icon name={icon} size={18}/>{!compact&&t('map')}</a>;}
+export function MapLink({ restaurant, compact = false, className = '', icon = 'map', text }: {
+  restaurant: Pick<RestaurantSummary, 'latitude' | 'longitude' | 'name'>;
+  compact?: boolean;
+  className?: string;
+  icon?: string;
+  text?: string;
+}) {
+  const { t } = useApp();
+  const mapLabel = t('map') + ': ' + restaurant.name;
+  return <a
+    href={`https://yandex.uz/maps/?pt=${restaurant.longitude},${restaurant.latitude}&z=16&l=map`}
+    target="_blank" rel="noopener noreferrer" aria-label={text ? text + ' · ' + mapLabel : mapLabel}
+    className={`${compact ? 'icon-button' : 'button-secondary'} ${className}`}
+  >
+    <Icon name={icon} size={18}/>{text ?? (!compact && t('map'))}
+  </a>;
+}
 export function RestaurantCard({restaurant,compact=false}:{restaurant:RestaurantSummary;compact?:boolean}){
  const{t}=useApp();
  if(compact)return <Link to={`/restaurants/${restaurant.id}`} className="group flex items-center gap-3 rounded-2xl p-2 transition hover:bg-[var(--bg)]"><img src={restaurant.coverUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" loading="lazy"/><div className="min-w-0 flex-1"><h3 className="truncate text-sm font-extrabold group-hover:text-brand">{restaurant.name}</h3><p className="mt-1 truncate text-xs text-[var(--muted)]">{restaurant.description}</p><p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold"><Icon name="star" size={12} filled={restaurant.rating !== null} className="text-brand"/>{restaurant.rating?.toFixed(1)??t('new')}<span className="mx-1 text-[var(--border)]">·</span><span className={restaurant.isOpen?'text-[#5d875a]':'text-[var(--muted)]'}>{t(restaurant.isOpen?'open':'closed')}</span></p></div><Icon name="chevron" size={16} className="text-[var(--muted)]"/></Link>;

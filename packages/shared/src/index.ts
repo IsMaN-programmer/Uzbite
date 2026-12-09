@@ -61,6 +61,7 @@ export interface RestaurantSummary {
   reviewCount: number;
   followerCount: number;
   isFollowing: boolean;
+  isFavorite?: boolean;
   cardPaymentAvailable: boolean;
 }
 export const CATALOG_CATEGORIES = ['NATIONAL', 'FAST_FOOD', 'FOREIGN', 'EASTERN', 'ASIAN', 'DRINKS', 'SALADS', 'MEAT', 'SNACKS', 'OTHER'] as const;
@@ -156,6 +157,15 @@ export interface RestaurantReview {
   text: string;
   createdAt: string;
   user: Pick<PublicUser, 'name'>;
+}
+export interface RestaurantMenuDish extends Dish {
+  isFavorite?: boolean;
+}
+export interface RestaurantDetail extends RestaurantSummary {
+  categories: { id: string; name: string }[];
+  dishes: RestaurantMenuDish[];
+  posts: Post[];
+  reviews: RestaurantReview[];
 }
 export interface OrderItem {
   id: string;

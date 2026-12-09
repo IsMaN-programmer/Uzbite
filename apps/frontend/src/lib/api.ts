@@ -1,5 +1,9 @@
 import axios,{AxiosError,type InternalAxiosRequestConfig} from 'axios';
-export const api=axios.create({baseURL:'/api',withCredentials:true,timeout:20000});
+export const isMobileLocal = import.meta.env.MODE === 'mobile-local';
+export const api=axios.create({
+ baseURL:'/api',withCredentials:true,timeout:20000,
+ ...(isMobileLocal && { adapter: async config => (await import('./local/api')).localRequest(config) }),
+});
 let csrfToken:string|undefined;
 let csrfRequest:Promise<string>|undefined;
 let refreshRequest:Promise<unknown>|undefined;
@@ -8,6 +12,7 @@ async function csrf(){
  csrfRequest??=axios.get('/api/auth/csrf',{withCredentials:true,timeout:20000}).then(r=>{csrfToken=r.data.data.csrfToken??r.data.data.token;return csrfToken!;}).finally(()=>{csrfRequest=undefined;});
  return csrfRequest;
 }
+if (!isMobileLocal) {
 api.interceptors.request.use(async config=>{
  if(!['get','head','options'].includes(config.method??'get'))config.headers.set('X-CSRF-Token',await csrf());
  return config;
@@ -23,6 +28,7 @@ api.interceptors.response.use(r=>r,async(error:AxiosError)=>{
  }
  return Promise.reject(error);
 });
+}
 type ErrorCopy = readonly [ru: string, uz: string, en: string];
 const errorMessages: Record<string, ErrorCopy> = {
  UNAUTHORIZED: ['Войдите в аккаунт и повторите действие.', 'Hisobga kiring va qayta urinib ko‘ring.', 'Please sign in and try again.'],

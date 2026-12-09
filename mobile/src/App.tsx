@@ -1,130 +1,147 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, BackHandler, KeyboardAvoidingView, Linking, Pressable, ScrollView, StatusBar,
-  StyleSheet, Text, TextInput, View,
+  ActivityIndicator, BackHandler, Linking, PermissionsAndroid, Pressable, StatusBar, StyleSheet, Text, ToastAndroid, View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requireOptionalNativeModule, type NativeModuleType } from 'expo';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
-import { checkServer, externalLink, sameServer, serverOrigin } from './server';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { externalLink, sameServer, serverOrigin } from './server';
 
-const defaultOrigin = serverOrigin(process.env.EXPO_PUBLIC_UZBITE_URL || '');
-const savedOriginKey = 'uzbite.customer.server';
+type SpeechEvent = { id: string; type: 'ready' | 'text' | 'result' | 'error'; text?: string; error?: string };
+type DeviceModule = NativeModuleType<{ onSpeech: (event: SpeechEvent) => void }> & {
+  startLocalSite(): Promise<string | null>;
+  dial(phone: string): Promise<void>;
+  startSpeech(id: string, language: string): Promise<void>;
+  finishSpeech(id: string): Promise<void>;
+  cancelSpeech(id: string): Promise<void>;
+};
+
+const device = requireOptionalNativeModule<DeviceModule>('UzBiteDevice');
+const networkOrigin = serverOrigin(process.env.EXPO_PUBLIC_UZBITE_URL || '');
 const orange = '#f8781d';
-const connectionError = 'Не удалось подключиться. Проверьте адрес сервера и убедитесь, что UzBite запущен на компьютере, а телефон подключён к той же сети.';
+
+function openExternal(url: string) {
+  if (url.startsWith('tel:')) {
+    const number = url.slice(4);
+    if (!/^\+?[0-9]{5,20}$/.test(number)) return;
+    void (device ? device.dial(number) : Linking.openURL(url)).catch(() => {
+      ToastAndroid.show('Не удалось открыть приложение «Телефон».', ToastAndroid.SHORT);
+    });
+    return;
+  }
+  if (externalLink(url)) void Linking.openURL(url).catch(() => undefined);
+}
 
 function CustomerApp() {
   const webView = useRef<WebView>(null);
-  const history = useRef(false);
-  const [origin, setOrigin] = useState<string | null>(null);
-  const [address, setAddress] = useState(defaultOrigin ?? '');
-  const [loading, setLoading] = useState(true);
-  const [connecting, setConnecting] = useState(false);
-  const [settings, setSettings] = useState(false);
-  const [error, setError] = useState('');
+  const canGoBack = useRef(false);
+  const speechRequest = useRef<string | null>(null);
+  const [origin, setOrigin] = useState<string | null>();
+  const [bootAttempt, setBootAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void (async () => {
-      const saved = await AsyncStorage.getItem(savedOriginKey).catch(() => null);
-      const initial = serverOrigin(saved ?? '') ?? defaultOrigin;
-      if (initial && active) setAddress(initial);
-      const available = initial ? await checkServer(initial) : false;
-      if (!active) return;
-      if (available) setOrigin(initial);
-      else if (initial) setError(connectionError);
-      setLoading(false);
-    })();
+    (device?.startLocalSite() ?? Promise.resolve(null)).then(local => {
+      if (active) setOrigin(local ?? networkOrigin);
+    }, () => { if (active) setOrigin(null); });
     return () => { active = false; };
-  }, []);
+  }, [bootAttempt]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (settings && origin) {
-        setSettings(false);
-        return true;
-      }
-      if (!origin) return false;
-      if (history.current) webView.current?.goBack();
-      else {
-        setError('');
-        setAddress(origin);
-        setSettings(true);
-      }
+      if (!canGoBack.current || !webView.current) return false;
+      webView.current.goBack();
       return true;
     });
     return () => subscription.remove();
-  }, [origin, settings]);
+  }, []);
 
-  async function connect() {
-    if (connecting) return;
-    const next = serverOrigin(address);
-    if (!next) {
-      setError('Укажите HTTPS-адрес или локальный адрес компьютера с портом 8080.');
-      return;
-    }
-    setConnecting(true);
-    setError('');
+  function sendSpeech(event: SpeechEvent) {
+    if (event.id !== speechRequest.current) return;
+    if (event.type === 'result' || event.type === 'error') speechRequest.current = null;
+    webView.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('uzbite-speech', {detail:${JSON.stringify(event)}}));true;`);
+  }
+
+  useEffect(() => {
+    const listener = device?.addListener('onSpeech', sendSpeech);
+    return () => {
+      listener?.remove();
+      const id = speechRequest.current;
+      speechRequest.current = null;
+      if (id) void device?.cancelSpeech(id).catch(() => undefined);
+    };
+  }, []);
+
+  async function startSpeech(id: string, language: string) {
+    const previous = speechRequest.current;
+    speechRequest.current = id;
+    if (!device) { sendSpeech({ id, type: 'error', error: 'unsupported' }); return; }
     try {
-      if (!await checkServer(next)) {
-        setError(connectionError);
-        return;
-      }
-      await AsyncStorage.setItem(savedOriginKey, next).catch(() => undefined);
-      history.current = false;
-      setAddress(next);
-      setOrigin(next);
-      setSettings(false);
-    } finally {
-      setConnecting(false);
+      if (previous) await device.cancelSpeech(previous);
+      const permission = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
+      const granted = await PermissionsAndroid.check(permission)
+        || await PermissionsAndroid.request(permission) === PermissionsAndroid.RESULTS.GRANTED;
+      if (speechRequest.current !== id) return;
+      if (!granted) { sendSpeech({ id, type: 'error', error: 'not-allowed' }); return; }
+      await device.startSpeech(id, language);
+    } catch {
+      sendSpeech({ id, type: 'error', error: 'unavailable' });
     }
   }
 
-  const openExternal = useCallback((url: string) => {
-    if (externalLink(url)) void Linking.openURL(url).catch(() => undefined);
-  }, []);
+  function handleMessage({ nativeEvent }: WebViewMessageEvent) {
+    if (!origin || !sameServer(nativeEvent.url, origin) || nativeEvent.data.length > 1024) return;
+    let message: { type?: unknown; phone?: unknown; id?: unknown; language?: unknown };
+    try { message = JSON.parse(nativeEvent.data); } catch { return; }
+    if (!message || typeof message !== 'object') return;
+    if (message.type === 'dial' && typeof message.phone === 'string') {
+      openExternal('tel:' + message.phone);
+      return;
+    }
+    const id = message.id;
+    if (typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id)) return;
+    const language = message.language;
+    if (message.type === 'speech-start' && typeof language === 'string' && ['ru-RU', 'uz-UZ', 'en-US'].includes(language)) {
+      void startSpeech(id, language);
+    } else if (id === speechRequest.current && message.type === 'speech-finish') {
+      void device?.finishSpeech(id).catch(() => sendSpeech({ id, type: 'error', error: 'unavailable' }));
+    } else if (id === speechRequest.current && message.type === 'speech-cancel') {
+      speechRequest.current = null;
+      void device?.cancelSpeech(id).catch(() => undefined);
+    }
+  }
 
-  if (loading) return <View style={styles.loading}><ActivityIndicator color={orange} size="large"/><Text style={styles.helper}>Подключаем UzBite…</Text></View>;
+  if (origin === undefined) return <View style={styles.connection}>
+    <ActivityIndicator color={orange} size="large" accessibilityLabel="Открываем UzBite"/>
+  </View>;
 
-  if (!origin || settings) return <KeyboardAvoidingView style={styles.flex} behavior="height">
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.connection}>
-      <Text accessibilityRole="header" style={styles.brand}>Uz<Text style={styles.accent}>Bite</Text></Text>
-      <Text style={styles.heading}>Подключение к UzBite</Text>
-      <Text style={styles.helper}>Укажите адрес компьютера, на котором запущен UzBite.</Text>
-      <Text style={styles.label}>Адрес сервера</Text>
-      <TextInput
-        accessibilityLabel="Адрес сервера"
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!connecting}
-        inputMode="url"
-        onChangeText={setAddress}
-        onSubmitEditing={() => void connect()}
-        placeholder="http://192.168.1.10:8080"
-        placeholderTextColor="#8c8c87"
-        returnKeyType="go"
-        style={styles.input}
-        value={address}
-      />
-      {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
-      <Pressable accessibilityRole="button" disabled={connecting} onPress={() => void connect()} style={[styles.button, connecting && styles.dim]}>
-        {connecting ? <ActivityIndicator color="white"/> : <Text style={styles.buttonText}>Подключить</Text>}
-      </Pressable>
-      {origin && <Pressable accessibilityRole="button" onPress={() => { setError(''); setSettings(false); }} style={styles.cancel}><Text style={styles.cancelText}>Назад в UzBite</Text></Pressable>}
-    </ScrollView>
-  </KeyboardAvoidingView>;
+  if (!origin || loadFailed) return <View style={styles.connection}>
+    <Text accessibilityRole="header" style={styles.heading}>Не удалось открыть UzBite</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.helper}>
+      Попробуйте открыть приложение ещё раз.
+    </Text>
+    <Pressable accessibilityRole="button" onPress={() => {
+      setLoadFailed(false);
+      if (!origin) { setOrigin(undefined); setBootAttempt(value => value + 1); }
+    }} style={styles.button}>
+      <Text style={styles.buttonText}>Повторить</Text>
+    </Pressable>
+  </View>;
 
   return <WebView
     ref={webView}
     style={styles.flex}
-    source={{ uri: origin }}
-    originWhitelist={['http://*', 'https://*']}
+    source={{ uri: origin + '/auth', headers: { Referer: origin + '/' } }}
+    applicationNameForUserAgent="UzBiteAndroid/1"
+    originWhitelist={['http://*', 'https://*', 'tel:*', 'mailto:*']}
     mixedContentMode="never"
     domStorageEnabled
     allowsInlineMediaPlayback
     mediaPlaybackRequiresUserAction={false}
     setSupportMultipleWindows
-    onNavigationStateChange={navigation => { history.current = navigation.canGoBack; }}
+    onMessage={handleMessage}
+    onNavigationStateChange={navigation => { canGoBack.current = navigation.canGoBack; }}
     onShouldStartLoadWithRequest={request => {
       if (sameServer(request.url, origin)) return true;
       if (request.isTopFrame === false) return request.url.startsWith('https://');
@@ -137,8 +154,8 @@ function CustomerApp() {
       else openExternal(url);
     }}
     onError={() => {
-      setOrigin(null);
-      setError(connectionError);
+      canGoBack.current = false;
+      setLoadFailed(true);
     }}
     startInLoadingState
     renderLoading={() => <View style={styles.webLoading}><ActivityIndicator color={orange} size="large"/></View>}
@@ -156,19 +173,10 @@ export function App() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: '#fff' },
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 },
   webLoading: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' },
-  connection: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center', padding: 24, gap: 12 },
-  brand: { fontSize: 35, fontWeight: '800', color: '#242521', letterSpacing: -1.6 },
-  accent: { color: orange },
+  connection: { flex: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center', padding: 24, gap: 12 },
   heading: { fontSize: 23, fontWeight: '700', color: '#242521' },
   helper: { fontSize: 14, color: '#62635c', lineHeight: 20 },
-  label: { marginTop: 8, fontSize: 13, color: '#242521', fontWeight: '600' },
-  input: { minHeight: 52, paddingHorizontal: 13, borderWidth: 1, borderColor: '#e2e2df', borderRadius: 14, color: '#242521', fontSize: 15 },
-  error: { color: '#a8341e', lineHeight: 19, fontSize: 13 },
   button: { minHeight: 51, alignItems: 'center', justifyContent: 'center', backgroundColor: orange, borderRadius: 14, marginTop: 4 },
   buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  dim: { opacity: 0.65 },
-  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { fontSize: 14, color: '#62635c', fontWeight: '600' },
 });

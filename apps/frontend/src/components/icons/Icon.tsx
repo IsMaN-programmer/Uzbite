@@ -1,4 +1,6 @@
 import type {SVGProps} from 'react';
+const phonePath = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.89a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z';
+const subscriberPath = 'M12.5 20H3v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 2.5.67M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0';
 const paths:Record<string,string>={
  home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
  search:'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
@@ -11,12 +13,17 @@ const paths:Record<string,string>={
  share:'m14 3 7 7-7 7V12H9a6 6 0 0 0-6 6V13a8 8 0 0 1 8-8h3z',
  restaurant:'M4 10v11h16V10M3 10l2-7h14l2 7M3 10a3 3 0 0 0 5 2 3 3 0 0 0 4 0 3 3 0 0 0 4 0 3 3 0 0 0 5-2M9 21v-6h6v6',
  menu:'M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5',
+ utensils:'M3 3v6a3 3 0 0 0 6 0V3M6 3v18M18 21V3c-3 1-5 4-5 8v2h5',
+ image:'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 16l5-5 4 4 3-3 6 6M17 8h.01',
+ info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 11v5m0-8h.01',
  dish:'M3 17h18M5 17a7 7 0 0 1 14 0M12 10V7m-2 0h4M3 21h18',
  star:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L2 9.6l6.2-.9z',
  location:'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
  map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',
  eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  eyeOff:'m3 3 18 18M10.6 5.1A12 12 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.7M6.3 6.3A18 18 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.7-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2',
+ mail:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 7l10 7 10-7',
+ lock:'M7 10V7a5 5 0 0 1 10 0v3M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM12 15v2',
  bicycle:'M9 5h4m-2 0 4 12M5 17l6-9h6l3 9M5 17h10M17 5h3l1 3M9 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0M23 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
  approx:'M3 9.25c2.2-2.3 4.8-2.3 9 0s6.8 2.3 9 0m-18 5.5c2.2-2.3 4.8-2.3 9 0s6.8 2.3 9 0',
@@ -41,7 +48,8 @@ const paths:Record<string,string>={
  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
  moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12',
  logout:'M9 3H3v18h6M9 12h12m-5-5 5 5-5 5',
- phone:'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.79a2 2 0 0 1-.45 2.11L8.09 9.89a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.58 2.79.7A2 2 0 0 1 22 16.92z',
+ phone:phonePath,
+ phoneCall:phonePath + 'M14.5 3a8 8 0 0 1 6.5 6.5m-6.5-2.5a4 4 0 0 1 2.5 2.5',
  telegram:'m21 3-7 18-4-7-7-4zM10 14 21 3',
  shield:'m12 2 9 4v6c0 6-9 10-9 10S3 18 3 12V6zM8 12l3 3 5-6',
  volume:'M4 9h4l5-5v16l-5-5H4zM17 8a6 6 0 0 1 0 8m3-12a11 11 0 0 1 0 16',
@@ -49,6 +57,8 @@ const paths:Record<string,string>={
  muted:'M4 9h4l5-5v16l-5-5H4zM17 9l5 6m-5 0 5-6',
  sparkles:'M9 5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
  spark:'m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z',follow:'M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2a8 7 0 0 1 11-6m4 1v8m-4-4h8',
+ subscribe:subscriberPath + 'M18 8v8m-4-4h8',
+ followed:subscriberPath + 'M14.5 12l2.5 2.5 4.5-4.5',
  followers:'M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2a8 7 0 0 1 15 0v2M18 4a4 4 0 0 1 0 7m1 3a7 7 0 0 1 3 7'
 };
 const aliases:Record<string,string>={cart:'basket',comment:'comments',profile:'user',rating:'star',status:'clock',history:'clock',payment:'card',file:'upload',increase:'plus',decrease:'minus',view:'eye',subscription:'follow',liked:'heart',categories:'menu',open:'clock',closed:'clock',notification:'notifications',bell:'notifications',bag:'basket'};

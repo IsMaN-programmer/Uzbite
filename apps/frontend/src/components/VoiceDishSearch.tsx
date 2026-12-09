@@ -29,7 +29,7 @@ export function VoiceDishSearch({ ref, onActiveChange, onResult }: {
 
   useEffect(() => {
     function onVisibilityChange() {
-      if (!document.hidden || !capture.current) return;
+      if (!document.hidden || !capture.current || capture.current.native) return;
       capture.current.cancel();
       capture.current = null;
       setRecording(null);

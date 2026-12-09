@@ -34,23 +34,3 @@ export function sameServer(url: string, origin: string) {
 export function externalLink(url: string) {
   try { return ['https:', 'mailto:', 'tel:'].includes(new URL(url).protocol); } catch { return false; }
 }
-
-export async function checkServer(origin: string) {
-  const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 6500);
-  try {
-    const response = await fetch(origin + '/api/health', {
-      signal: abort.signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) return false;
-    const body: unknown = await response.json();
-    if (!body || typeof body !== 'object' || !('data' in body)) return false;
-    const data = body.data;
-    return !!data && typeof data === 'object' && 'database' in data && data.database === 'connected';
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
-  }
-}

@@ -1,6 +1,6 @@
 export type Language='ru'|'uz'|'en';
 const messages={
- home:['Главная','Asosiy','Home'],search:['Поиск','Qidiruv','Explore'],orders:['Заказы','Buyurtmalar','Orders'],profile:['Профиль','Profil','Profile'],
+ home:['Главная','Asosiy','Home'],search:['Поиск','Qidiruv','Explore'],orders:['Заказы','Buyurtmalar','Orders'],favorites:['Избранное','Saralanganlar','Favorites'],profile:['Профиль','Profil','Profile'],
  inCart:['В корзине','Savatda','In bag'],viewCart:['В корзине. Открыть заказы','Savatda. Buyurtmalarni ochish','In bag. Open orders'],
  cartStorageUnavailable:['Браузер не сохраняет корзину. Она доступна до закрытия страницы.','Brauzer savatni saqlamayapti. U sahifa yopilguncha mavjud.','Your browser cannot save this bag. It is available until the page closes.'],
  markRead:['Отметить прочитанным','Oʻqilgan deb belgilash','Mark as read'], darkTheme:['Тёмная тема','Tungi koʻrinish','Dark theme'],lightTheme:['Светлая тема','Yorugʻ koʻrinish','Light theme'],navigation:['Навигация','Navigatsiya','Navigation'],
@@ -13,6 +13,7 @@ const messages={
  nearbyText:['Небольшие открытия. Большая любовь к еде.','Kichik kashfiyotlar. Taomga katta mehr.','Small discoveries. A big love for food.'],
  explore:['Найти свой ресторан','Restoran topish','Explore restaurants'],open:['Открыт','Ochiq','Open'],closed:['Закрыт','Yopiq','Closed'],
  map:['Карта','Xarita','Map'],view:['Посмотреть','Koʻrish','View'],new:['Новый','Yangi','New'],menu:['Меню','Menyu','Menu'],posts:['Публикации','Nashrlar','Posts'],reviews:['Отзывы','Sharhlar','Reviews'],
+ information:['Информация','Maʼlumot','Information'],
  follow:['Подписаться','Obuna boʻlish','Follow'],unfollow:['Вы подписаны','Obuna boʻlgansiz','Following'],followers:['подписчиков','obunachi','followers'],
  retry:['Попробовать снова','Qayta urinish','Try again'],empty:['Здесь пока пусто','Hozircha boʻsh','Nothing here yet'],
  noPosts:['Новых публикаций пока нет','Hozircha yangi nashr yoʻq','No posts yet'],noFollowing:['Подпишитесь на рестораны, чтобы видеть их публикации','Nashrlarni koʻrish uchun restoranlarga obuna boʻling','Follow restaurants to see their latest posts'],

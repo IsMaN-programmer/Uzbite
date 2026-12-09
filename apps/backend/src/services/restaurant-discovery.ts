@@ -11,6 +11,7 @@ export const discoveryQuery = paginationSchema.extend({
   q: z.string().trim().transform(value => value.slice(0, 100)).default(''),
   category: z.string().trim().transform(value => value.slice(0, 100)).default(''),
   open: z.enum(['true', 'false']).optional(),
+  favorite: z.enum(['true', 'false']).optional(),
   // Older clients can still read the catalog with their existing filters.
   freeDelivery: z.enum(['true', 'false']).optional(),
   sort: z.enum([...discoverySorts, 'name', 'delivery']).default('all'),
@@ -21,7 +22,8 @@ function contains(field: Prisma.Sql, value: string) {
 }
 
 export async function discoverRestaurants(input: z.infer<typeof discoveryQuery>, userId?: string) {
-  const { q, category, open, freeDelivery, sort, page, pageSize } = input;
+  const { q, category, open, favorite, freeDelivery, sort, page, pageSize } = input;
+  if (favorite === 'true' && !userId) return { items: [], total: 0, page, pageSize, hasMore: false };
   const picked = catalogCategorySchema.safeParse(category);
   const sections = Prisma.sql`FROM "RestaurantCategory" c WHERE c."restaurantId" = r.id`;
   const legacyCategory = category ? Prisma.sql`${sections} AND ${contains(Prisma.sql`c."name"`, category)}` : Prisma.empty;
@@ -34,6 +36,8 @@ export async function discoverRestaurants(input: z.infer<typeof discoveryQuery>,
   const conditions: Prisma.Sql[] = [];
 
   if (open === 'true') conditions.push(Prisma.sql`r."isOpen"`);
+  if (favorite === 'true') conditions.push(Prisma.sql`
+    EXISTS (SELECT 1 FROM "RestaurantFavorite" f WHERE f."restaurantId" = r.id AND f."userId" = ${userId})`);
   if (freeDelivery === 'true') conditions.push(Prisma.sql`r."deliveryFee" = 0`);
   if (picked.success) conditions.push(Prisma.sql`EXISTS (SELECT 1 ${menu})`);
   else if (category) conditions.push(Prisma.sql`EXISTS (SELECT 1 ${legacyCategory})`);

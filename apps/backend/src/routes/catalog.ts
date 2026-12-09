@@ -37,11 +37,34 @@ catalogRouter.get('/categories', async (_req, res) => {
   res.json({ data: items.map(item => item.name) });
 });
 catalogRouter.get('/restaurants/:id', async (req, res) => {
-  const restaurant = await db.restaurant.findFirst({ where: { OR: [{ id: req.params.id as string }, { slug: req.params.id as string }] }, include: { ...restaurantInclude(req.user?.id), categories: { orderBy: { sortOrder: 'asc' } }, dishes: { orderBy: { name: 'asc' } }, posts: { include: postInclude(req.user?.id), orderBy: { createdAt: 'desc' } } } });
+  const id = req.params.id as string;
+  const userId = req.user?.id;
+  const restaurant = await db.restaurant.findFirst({
+    where: { OR: [{ id }, { slug: id }] },
+    include: {
+      ...restaurantInclude(userId),
+      categories: { orderBy: { sortOrder: 'asc' } },
+      dishes: {
+        orderBy: { name: 'asc' },
+        include: { favorites: { where: { userId: userId ?? '__guest__' }, select: { userId: true } } },
+      },
+      posts: { include: postInclude(userId), orderBy: { createdAt: 'desc' } },
+    },
+  });
   assert(restaurant, 404, 'NOT_FOUND', 'Ресторан не найден');
-  const reviews = await db.review.findMany({ where: { restaurantId: restaurant.id }, include: { user: { select: commentUserSelect } }, orderBy: { createdAt: 'desc' }, take: 50 });
-  const delivery = await deliveryAddressForUser(req.user?.id);
-  res.json({ data: jsonValue({ ...restaurantDto(restaurant), deliveryEstimate: deliveryEstimateFor(restaurant, delivery.address), posts: restaurant.posts.map(postDto), reviews: reviews.map(review => ({ ...review, verified: true })) }) });
+  const { categories, dishes, posts, ...summary } = restaurant;
+  const [reviews, delivery] = await Promise.all([
+    db.review.findMany({ where: { restaurantId: restaurant.id }, include: { user: { select: commentUserSelect } }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    deliveryAddressForUser(userId),
+  ]);
+  res.json({ data: jsonValue({
+    ...restaurantDto(summary),
+    categories,
+    dishes: dishes.map(({ favorites, ...dish }) => ({ ...dish, isFavorite: favorites.length > 0 })),
+    deliveryEstimate: deliveryEstimateFor(restaurant, delivery.address),
+    posts: posts.map(postDto),
+    reviews: reviews.map(review => ({ ...review, verified: true })),
+  }) });
 });
 catalogRouter.get('/feed', async (req, res) => {
   const { page, pageSize } = paginationSchema.parse(req.query);
@@ -98,6 +121,24 @@ catalogRouter.put('/restaurants/:id/follow', requireAuth, rateLimit('social', 24
   if (following) await db.follow.upsert({ where: { userId_restaurantId: { userId: req.user!.id, restaurantId } }, create: { userId: req.user!.id, restaurantId }, update: {} });
   else await db.follow.deleteMany({ where: { userId: req.user!.id, restaurantId } });
   res.json({ data: { isFollowing: following, followerCount: await db.follow.count({ where: { restaurantId } }) } });
+});
+catalogRouter.put('/restaurants/:id/favorite', requireAuth, rateLimit('social', 240, 300), async (req, res) => {
+  const { favorite } = z.object({ favorite: z.boolean() }).strict().parse(req.body);
+  const restaurantId = req.params.id as string;
+  assert(await db.restaurant.findUnique({ where: { id: restaurantId }, select: { id: true } }), 404, 'NOT_FOUND', 'Ресторан не найден');
+  const key = { userId: req.user!.id, restaurantId };
+  if (favorite) await db.restaurantFavorite.createMany({ data: key, skipDuplicates: true });
+  else await db.restaurantFavorite.deleteMany({ where: key });
+  res.json({ data: { isFavorite: favorite } });
+});
+catalogRouter.put('/dishes/:id/favorite', requireAuth, rateLimit('social', 240, 300), async (req, res) => {
+  const { favorite } = z.object({ favorite: z.boolean() }).strict().parse(req.body);
+  const dishId = req.params.id as string;
+  assert(await db.dish.findUnique({ where: { id: dishId }, select: { id: true } }), 404, 'NOT_FOUND', 'Блюдо не найдено');
+  const key = { userId: req.user!.id, dishId };
+  if (favorite) await db.dishFavorite.createMany({ data: key, skipDuplicates: true });
+  else await db.dishFavorite.deleteMany({ where: key });
+  res.json({ data: { isFavorite: favorite } });
 });
 catalogRouter.get('/posts/:id/comments', async (req, res) => {
   const { page, pageSize } = paginationSchema.parse(req.query);
