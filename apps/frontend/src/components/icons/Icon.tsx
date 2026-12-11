@@ -32,6 +32,7 @@ const paths:Record<string,string>={
  cash:'M2 6h20v12H2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 10v4m14-4v4',
  qr:'M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h4v4h-6v-2m6-6v2M5 5h2v2H5m12-2h2v2h-2M5 17h2v2H5',
  receipt:'M5 3h14v19l-3-2-4 2-4-2-3 2zM9 7h6m-6 4h6m-6 4h3',
+ tag:'M20.5 4.5h-7l-10 10 7 7 10-10zM17 8h.01',
  delivery:'M2 5h12v13H2zM14 10h4l4 5v3h-8M8 18a2 2 0 1 1-4 0m16 0a2 2 0 1 1-4 0',
  settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
  notifications:'M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4M12 4V2',

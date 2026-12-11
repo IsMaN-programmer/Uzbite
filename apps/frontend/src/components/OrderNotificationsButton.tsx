@@ -10,16 +10,20 @@ import { Icon } from './icons/Icon';
 
 type OrderNotices = PaginatedCollection<Notification> & { unreadCount: number };
 
-export function OrderNotificationsButton({ order }: { order: UserOrder }) {
+export function useOrderNotices(orderId: string, refreshInterval: number) {
+  const { language } = useApp();
+  return useInfiniteQuery({
+    queryKey: ['notifications', 'order', orderId, language], initialPageParam: 1,
+    queryFn: async ({ pageParam, signal }) => (await api.get<OrderNotices>('/notifications', { params: { orderId, page: pageParam, pageSize: 12 }, signal })).data,
+    getNextPageParam: nextCollectionPage, refetchInterval: refreshInterval,
+  });
+}
+
+export function OrderNotificationsButton({ order, notices }: { order: UserOrder; notices: ReturnType<typeof useOrderNotices> }) {
   const { language } = useApp();
   const c = useCopy();
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
-  const notices = useInfiniteQuery({
-    queryKey: ['notifications', 'order', order.id, language], initialPageParam: 1,
-    queryFn: async ({ pageParam, signal }) => (await api.get<OrderNotices>('/notifications', { params: { orderId: order.id, page: pageParam, pageSize: 12 }, signal })).data,
-    getNextPageParam: nextCollectionPage, refetchInterval: 15000,
-  });
   const read = useMutation({
     mutationFn: () => api.patch('/notifications/read', { orderId: order.id }),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ['notifications'] }); },

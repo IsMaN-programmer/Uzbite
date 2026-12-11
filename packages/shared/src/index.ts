@@ -202,4 +202,5 @@ export interface Notification {
   link: string;
   readAt: string | null;
   createdAt: string;
+  metadata?: { orderId?: string; status?: OrderStatus } | null;
 }

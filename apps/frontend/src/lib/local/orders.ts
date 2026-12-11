@@ -110,6 +110,7 @@ export function orderNotices(state: LocalState, now: number, orderId?: unknown):
         id, createdAt: new Date(start + index * stageMs).toISOString(), readAt: state.readNotices[id] ?? null,
         title: labels[index], type: index === 0 ? 'ORDER_CREATED' : 'ORDER_STATUS',
         body: order.restaurantName ?? '', link: '/orders',
+        metadata: { orderId: order.id, status: stages[index] },
       };
     });
   }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));

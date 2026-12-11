@@ -7,12 +7,13 @@ export interface CartItem {
   quantity: number;
 }
 export interface CartDish { id: string; restaurantId: string; name: string; price: number | string; imageUrl: string }
+export const MAX_CART_LINES = 50;
 type CartStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function parseCart(raw: string | null): CartItem[] {
   try {
     const items: unknown = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(items) || items.length > 50) return [];
+    if (!Array.isArray(items) || items.length > MAX_CART_LINES) return [];
     const valid = items.every((item: unknown): item is CartItem => {
       if (!item || typeof item !== 'object') return false;
       const value = item as Partial<CartItem>;

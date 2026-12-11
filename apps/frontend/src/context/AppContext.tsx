@@ -110,7 +110,7 @@ export function AppProvider({children}:{children:ReactNode}){
  }
  return <Context.Provider value={{user,authLoading,authError,refreshUser,cart,addItem,updateQuantity:(id,quantity)=>setCart(items=>quantity<=0?items.filter(item=>item.dishId!==id):items.map(item=>item.dishId===id?{...item,quantity:Math.min(99,quantity)}:item)),clearCart:()=>setCart([]),language,setLanguage:value=>{changeLanguage(value);updateSettings({language:value});},theme,setTheme:value=>{changeTheme(value);updateSettings({theme:value});},t,notify:setToast,joinPost,leavePost}}>
   {children}
-  {toast&&<div role="status" className="fixed bottom-24 left-1/2 z-[110] max-w-[90vw] -translate-x-1/2 rounded-2xl bg-[var(--text)] px-6 py-4 text-sm font-medium text-[var(--bg)] shadow-xl md:bottom-8">{toast}</div>}
+  {toast&&<div role="status" className="pointer-events-none fixed bottom-24 left-1/2 z-[110] max-w-[90vw] -translate-x-1/2 rounded-2xl bg-[var(--text)] px-6 py-4 text-sm font-medium text-[var(--bg)] shadow-xl md:bottom-8">{toast}</div>}
   {pending&&<CartReplacementDialog onCancel={()=>setPending(null)} onConfirm={replaceCart}/>}
  </Context.Provider>;
 }
