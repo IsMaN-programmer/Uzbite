@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { DiscoverySort } from '@uzbite/shared';
 import { db } from '../config/database.js';
 import { paginationSchema } from '../utils/pagination.js';
-import { restaurantDto, restaurantInclude } from './catalog.js';
+import { restaurantDto, restaurantInclude, storefrontRestaurant } from './catalog.js';
 
 const discoverySorts = ['all', 'price-asc', 'price-desc', 'popular', 'rating'] as const satisfies readonly DiscoverySort[];
 const catalogCategorySchema = z.enum(CatalogCategory);
@@ -32,10 +32,24 @@ export async function discoverRestaurants(input: z.infer<typeof discoveryQuery>,
     : category ? Prisma.sql`AND d."categoryId" IN (SELECT c.id ${legacyCategory})` : Prisma.empty;
   const menu = Prisma.sql`
     FROM "Dish" d
-    WHERE d."restaurantId" = r.id AND d."isAvailable" ${dishCategory}`;
-  const conditions: Prisma.Sql[] = [];
+    WHERE d."restaurantId" = r.id AND NOT d."isArchived" AND (d."isAvailable" OR d."stopUntil" <= NOW()) ${dishCategory}`;
+  const conditions = [Prisma.sql`(NOT r."workspaceEnabled" OR r."onboardingCompleted")`];
 
-  if (open === 'true') conditions.push(Prisma.sql`r."isOpen"`);
+  if (open === 'true') {
+    const local = new Date(Date.now() + 5 * 3600_000);
+    const day = local.getUTCDay() || 7;
+    const previous = day === 1 ? 7 : day - 1;
+    const time = local.toISOString().slice(11, 16);
+    conditions.push(Prisma.sql`r."isOpen" AND (NOT r."workspaceEnabled" OR (
+      r."acceptingOrders" AND (r."pauseUntil" IS NULL OR r."pauseUntil" <= NOW()) AND
+      CASE
+        WHEN r."opensAt" = r."closesAt" THEN ${day} = ANY(r."workingDays")
+        WHEN r."opensAt" < r."closesAt" THEN ${day} = ANY(r."workingDays") AND r."opensAt" <= ${time} AND ${time} < r."closesAt"
+        ELSE (${day} = ANY(r."workingDays") AND r."opensAt" <= ${time})
+          OR (${previous} = ANY(r."workingDays") AND ${time} < r."closesAt")
+      END
+    ))`);
+  }
   if (favorite === 'true') conditions.push(Prisma.sql`
     EXISTS (SELECT 1 FROM "RestaurantFavorite" f WHERE f."restaurantId" = r.id AND f."userId" = ${userId})`);
   if (freeDelivery === 'true') conditions.push(Prisma.sql`r."deliveryFee" = 0`);
@@ -47,14 +61,14 @@ export async function discoverRestaurants(input: z.infer<typeof discoveryQuery>,
     const sectionName = contains(Prisma.sql`c."name"`, q);
     const menuMatch = picked.success
       ? Prisma.sql`EXISTS (SELECT 1 ${menu} AND (${dishName} OR d."categoryId" IN (SELECT c.id ${sections} AND ${sectionName})))`
-      : Prisma.sql`EXISTS (SELECT 1 FROM "Dish" d WHERE d."restaurantId" = r.id AND ${dishName})
+      : Prisma.sql`EXISTS (SELECT 1 FROM "Dish" d WHERE d."restaurantId" = r.id AND NOT d."isArchived" AND ${dishName})
         OR EXISTS (SELECT 1 ${sections} AND ${sectionName})`;
     conditions.push(Prisma.sql`(
       ${contains(Prisma.sql`r."name"`, q)} OR ${contains(Prisma.sql`r."description"`, q)} OR ${menuMatch}
     )`);
   }
 
-  const where = conditions.length ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty;
+  const where = Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`;
   const orderBy: Partial<Record<typeof sort, Prisma.Sql>> = {
     'price-asc': Prisma.sql`(SELECT MIN(d."price") ${menu}) ASC NULLS LAST,`,
     'price-desc': Prisma.sql`(SELECT MAX(d."price") ${menu}) DESC NULLS LAST,`,
@@ -72,7 +86,7 @@ export async function discoverRestaurants(input: z.infer<typeof discoveryQuery>,
     db.$queryRaw<{ total: bigint }[]>`SELECT COUNT(*) AS total FROM "Restaurant" r ${where}`,
   ]);
   const records = await db.restaurant.findMany({
-    where: { id: { in: pageRows.map(row => row.id) } },
+    where: { id: { in: pageRows.map(row => row.id) }, ...storefrontRestaurant },
     include: { ...restaurantInclude(userId), categories: { select: { name: true }, orderBy: { sortOrder: 'asc' } } },
   });
   const byId = new Map(records.map(record => {

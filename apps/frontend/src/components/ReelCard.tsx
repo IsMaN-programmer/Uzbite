@@ -24,7 +24,7 @@ interface ReelCardProps {
 }
 
 export function ReelCard({ post, first = false, active = false, preloadNext = false, onActivate, audioEnabled, onEnableAudio, onVoiceSearch }: ReelCardProps) {
-  const { t, language, cart, addItem, notify } = useApp();
+  const { t, language, cart, addItem, notify, user } = useApp();
   const c = useCopy();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -69,6 +69,13 @@ export function ReelCard({ post, first = false, active = false, preloadNext = fa
 
   useEffect(() => { if (active || preloadNext || first) setSourceLoaded(true); }, [active, preloadNext, first]);
   useEffect(() => { setFailed(false); setNeedsGesture(false); }, [media?.url]);
+  useEffect(() => {
+    if (!user || !post.restaurantPublicationId || !playing || !canPlay) return;
+    const timer = setTimeout(() => {
+      void api.post('/posts/' + encodeURIComponent(post.id) + '/view').catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [user?.id, post.id, post.restaurantPublicationId, playing, canPlay]);
 
   const requestPlay = useCallback(async () => {
     const element = video.current;
@@ -255,7 +262,7 @@ export function ReelCard({ post, first = false, active = false, preloadNext = fa
           <button type="button" aria-label={c('Показать фото', 'Rasmni ko‘rsatish', 'Show photo')} aria-pressed={photoSelected} onClick={() => showMedia(1)}><span/></button>
         </div>}
         {dish ? <button type="button" className="button-primary reel-order-button" disabled={!inCart && !canOrder}
-          aria-label={inCart ? t('viewCart') : undefined} onClick={() => { if (inCart) navigate('/orders'); else addItem(dish); }}>
+          aria-label={inCart ? t('viewCart') : undefined} onClick={() => { if (inCart) navigate('/orders'); else addItem({ ...dish, publicationId: post.restaurantPublicationId ?? undefined }); }}>
           {t(inCart ? 'inCart' : 'toCart')}<Icon name={inCart ? 'check' : 'plus'} size={16} strokeWidth={2}/>
         </button> : <Link className={`button-primary ${hasGallery ? 'reel-order-button' : 'reel-menu-button'}`} to={`/restaurants/${post.restaurant.id}`}>{t('menu')}<Icon name="arrow" size={17}/></Link>}
       </div>

@@ -5,7 +5,7 @@ import type { RestaurantDetail, RestaurantSummary } from '@uzbite/shared';
 import { api, friendlyError, money } from '../lib/api';
 import { dishArtwork, restaurantPhotos } from '../lib/catalogArtwork';
 import { categoryLabel } from '../lib/discovery';
-import { restaurantPhoneContact } from '../lib/restaurant-contacts';
+import { restaurantPhoneContact, restaurantTelegramContact } from '../lib/restaurant-contacts';
 import { useRestaurantFavorite } from '../lib/restaurant-favorite';
 import { useApp } from '../context/AppContext';
 import { Icon } from '../components/icons/Icon';
@@ -91,6 +91,7 @@ function RestaurantProfile({ id }: { id: string }) {
   const address = r.addressText.replace(/\s*\(демонстрационная точка\)\s*$/iu, '').trim();
   const cuisine = (r.cuisines ?? r.categories.map(item => item.name)).slice(0, 3).map(name => categoryLabel(name, language)).join(' · ');
   const phone = restaurantPhoneContact(r.phone);
+  const channel = restaurantTelegramContact(r.telegramChannel);
   const phoneDisplay = phone ?? (r.id === 'rest-basilico' ? restaurantPhoneContact('+998 (00) 000-00-00') : null);
   const callLabel = c('Позвонить', 'Qo‘ng‘iroq qilish', 'Call');
   const callUnavailable = c('Телефон недоступен', 'Telefon mavjud emas', 'Phone unavailable');
@@ -271,12 +272,16 @@ function RestaurantProfile({ id }: { id: string }) {
             <p>{address}</p>
             <MapLink restaurant={r} className="restaurant-map"/>
           </div>
-          {phoneDisplay && <a className="restaurant-information-phone" href={phoneDisplay.href} aria-label={callLabel + ' ' + phoneDisplay.label}>
+          {phoneDisplay && <a className="restaurant-information-contact" href={phoneDisplay.href} aria-label={callLabel + ' ' + phoneDisplay.label}>
             <Icon name="phone" size={18}/>
             <span>
               <small>{phone ? c('Телефон ресторана', 'Restoran telefoni', 'Restaurant phone') : c('Пример номера', 'Telefon raqami namunasi', 'Example phone number')}</small>
               <strong dir="ltr">{phoneDisplay.label}</strong>
             </span>
+          </a>}
+          {channel && <a className="restaurant-information-contact" href={channel.href} target="_blank" rel="noreferrer">
+            <Icon name="telegram" size={18}/>
+            <span><small>{c('Новости в Telegram', 'Telegramdagi yangiliklar', 'News on Telegram')}</small><strong>{channel.label}</strong></span>
           </a>}
         </div>}
       </div>

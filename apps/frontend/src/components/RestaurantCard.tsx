@@ -1,3 +1,4 @@
+import { yandexPin } from '../lib/yandex-pin';
 import {Link} from 'react-router-dom';
 import type {RestaurantSummary} from '@uzbite/shared';
 import {Icon} from './icons/Icon';
@@ -12,7 +13,7 @@ export function MapLink({ restaurant, compact = false, className = '', icon = 'm
   const { t } = useApp();
   const mapLabel = t('map') + ': ' + restaurant.name;
   return <a
-    href={`https://yandex.uz/maps/?pt=${restaurant.longitude},${restaurant.latitude}&z=16&l=map`}
+    href={yandexPin(restaurant)}
     target="_blank" rel="noopener noreferrer" aria-label={text ? text + ' · ' + mapLabel : mapLabel}
     className={`${compact ? 'icon-button' : 'button-secondary'} ${className}`}
   >

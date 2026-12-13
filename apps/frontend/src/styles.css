@@ -1298,11 +1298,11 @@
 .restaurant-location p { flex: 1; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
 .restaurant-location .restaurant-map { min-height: 40px; flex-shrink: 0; gap: 5px; border-radius: 10px; padding: 6px 10px; color: var(--restaurant-accent); font-size: 12px; }
 .restaurant-location .restaurant-map svg { width: 15px; height: 15px; }
-.restaurant-information-phone { display: flex; width: fit-content; min-height: 40px; align-items: center; gap: 9px; }
-.restaurant-information-phone > svg { flex-shrink: 0; color: var(--restaurant-accent); }
-.restaurant-information-phone span { display: grid; gap: 1px; }
-.restaurant-information-phone small { color: var(--restaurant-muted); font-size: 11px; }
-.restaurant-information-phone strong { font-size: 14px; }
+.restaurant-information-contact { display: flex; width: fit-content; min-height: 40px; align-items: center; gap: 9px; }
+.restaurant-information-contact > svg { flex-shrink: 0; color: var(--restaurant-accent); }
+.restaurant-information-contact span { display: grid; gap: 1px; }
+.restaurant-information-contact small { color: var(--restaurant-muted); font-size: 11px; }
+.restaurant-information-contact strong { font-size: 14px; }
 
 .restaurant-sections { margin-top: 13px; scroll-margin-top: var(--restaurant-scroll-top); }
 .restaurant-section-header { position: sticky; top: var(--restaurant-scroll-top); z-index: 15; padding-block: 3px 5px; }

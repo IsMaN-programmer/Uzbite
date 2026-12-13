@@ -25,8 +25,9 @@ export function CheckoutPanel({ quote, commentDraft, onCommentChange, onClose, o
   const [addressToEdit, setAddressToEdit] = useState<SavedAddress>();
   const [recipientName, setRecipientName] = useState(user?.recipientName || user?.name || '');
   const [recipientPhone, setRecipientPhone] = useState(user?.phone || '');
-  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD'>('CASH');
-  const [receipt, setReceipt] = useState<{ id: string; name: string } | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD'>(quote.restaurant.cashPaymentAvailable === false ? 'CARD' : 'CASH');
+  const [receipt, setReceipt] = useState<{ id: string; name: string; restaurantId: string; total: number } | null>(null);
+  const [cardCopied, setCardCopied] = useState(false);
   const addresses = useQuery({ queryKey: ['addresses'], queryFn: async () => (await api.get<{ data: SavedAddress[] }>('/addresses')).data.data });
   const delivery = useDeliveryAddress();
   const deliverySelection = useSelectDeliveryAddress(() => setChoosingAddress(false));
@@ -39,20 +40,24 @@ export function CheckoutPanel({ quote, commentDraft, onCommentChange, onClose, o
     selectedAddress.apartment && c(`кв. ${selectedAddress.apartment}`, `${selectedAddress.apartment}-xonadon`, `apt. ${selectedAddress.apartment}`),
   ].filter(Boolean).join(', ');
   const comment = commentDraft ?? selectedAddress?.comment ?? '';
+  const publicationId = cart.find(item => item.publicationId)?.publicationId;
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
+      const { restaurant, total } = quote;
       const data = new FormData(); data.append('file', file);
-      const result = await api.post<{ data: { id: string } }>('/uploads/receipt', data);
-      return { id: result.data.data.id, name: file.name };
+      const result = await api.post<{ data: { id: string } }>('/uploads/receipt', data, { params: { restaurantId: restaurant.id } });
+      return { id: result.data.data.id, name: file.name, restaurantId: restaurant.id, total };
     },
     onSuccess: setReceipt,
   });
+  const validReceipt = receipt?.restaurantId === quote.restaurant.id && receipt.total === quote.total ? receipt : null;
   const order = useMutation({
     mutationFn: (addressId: string) => api.post<{ data: UserOrder }>('/orders', {
       items: cart.map(item => ({ dishId: item.dishId, quantity: item.quantity })),
-      addressId, recipientName, recipientPhone, paymentMethod, comment,
-      ...(paymentMethod === 'CARD' ? { receiptId: receipt?.id } : {}),
+      addressId, recipientName, recipientPhone, paymentMethod, comment, expectedTotal: quote.total,
+      ...(publicationId ? { publicationId } : {}),
+      ...(paymentMethod === 'CARD' ? { receiptId: validReceipt?.id } : {}),
     }),
     onSuccess: response => {
       const created = response.data.data;
@@ -64,13 +69,17 @@ export function CheckoutPanel({ quote, commentDraft, onCommentChange, onClose, o
       void invalidateDeliveryContext(queryClient);
       void refreshUser();
     },
-    onError: () => { void queryClient.invalidateQueries({ queryKey: ['orders'] }); },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['quote'] });
+    },
   });
   const quantity = cart.reduce((sum, item) => sum + item.quantity, 0);
   const rule = new Intl.PluralRules('ru').select(quantity);
   const itemWord = c(rule === 'one' ? 'блюдо' : rule === 'few' ? 'блюда' : 'блюд', 'ta taom', quantity === 1 ? 'item' : 'items');
   const canSubmit = Boolean(selectedAddress && quote.restaurant.isOpen && !delivery.isPending && !deliverySelection.isPending
-    && !order.isPending && !upload.isPending && (paymentMethod === 'CASH' || receipt) && commentOverflowIndex(comment) === undefined);
+    && !order.isPending && !upload.isPending && (paymentMethod === 'CASH'
+      ? quote.restaurant.cashPaymentAvailable !== false : quote.restaurant.cardPaymentAvailable && validReceipt) && commentOverflowIndex(comment) === undefined);
   function submit(event: FormEvent) {
     event.preventDefault();
     if (canSubmit && selectedAddress) order.mutate(selectedAddress.id);
@@ -124,7 +133,7 @@ export function CheckoutPanel({ quote, commentDraft, onCommentChange, onClose, o
           <section className="checkout-section purchase-card">
             <h3 id="checkout-payment-heading"><Icon name="card" size={22}/>{c('Способ оплаты', 'To‘lov usuli', 'Payment method')}</h3>
             <div className="checkout-payment" role="group" aria-labelledby="checkout-payment-heading">
-              <button type="button" aria-pressed={paymentMethod === 'CASH'} disabled={order.isPending} onClick={() => setPaymentMethod('CASH')}>
+              <button type="button" aria-pressed={paymentMethod === 'CASH'} disabled={quote.restaurant.cashPaymentAvailable === false || order.isPending} onClick={() => setPaymentMethod('CASH')}>
                 <Icon name="cash" size={27}/>{c('Наличными', 'Naqd pul', 'Cash')}{paymentMethod === 'CASH' && <span className="checkout-payment-check"><Icon name="check" size={12}/></span>}
               </button>
               <button type="button" aria-pressed={paymentMethod === 'CARD'} disabled={!quote.restaurant.cardPaymentAvailable || order.isPending} onClick={() => setPaymentMethod('CARD')}>
@@ -133,12 +142,20 @@ export function CheckoutPanel({ quote, commentDraft, onCommentChange, onClose, o
             </div>
             {!quote.restaurant.cardPaymentAvailable && <p className="checkout-hint">{c('Оплата картой пока недоступна.', 'Karta orqali to‘lash hozircha mavjud emas.', 'Card payment is currently unavailable.')}</p>}
             {paymentMethod === 'CARD' && quote.restaurant.cardPaymentAvailable && <div className="checkout-transfer">
-              <p className="break-words text-sm font-semibold">{quote.restaurant.paymentDetails}</p>
+              {quote.restaurant.paymentRecipient && <p className="break-words text-sm font-semibold">{quote.restaurant.paymentRecipient}</p>}
+              {quote.restaurant.paymentDetails && <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="break-words text-sm font-semibold">{quote.restaurant.paymentDetails.replace(/^(\d{4})(\d{4})(\d{4})(\d{4,7})$/, '$1 $2 $3 $4')}</span>
+                {navigator.clipboard && /^\d{16,19}$/.test(quote.restaurant.paymentDetails) && <button type="button" className={secondaryClass}
+                  onClick={() => { void navigator.clipboard.writeText(quote.restaurant.paymentDetails!).then(() => setCardCopied(true), () => setCardCopied(false)); }}>
+                  {cardCopied ? c('Скопировано', 'Nusxalandi', 'Copied') : c('Скопировать номер', 'Raqamni nusxalash', 'Copy number')}
+                </button>}
+              </div>}
               {quote.restaurant.paymentQrUrl && <img src={quote.restaurant.paymentQrUrl} alt={c('QR-код для оплаты', 'To‘lov QR kodi', 'Payment QR code')} className="mx-auto size-36 rounded-xl bg-white object-contain p-2"/>}
               <p className="text-xs leading-relaxed text-[var(--muted)]">{quote.restaurant.paymentInstructions || c('Оплатите в банковском приложении и приложите чек. Оплату подтвердит ресторан.', 'Bank ilovasida to‘lang va chekni yuklang. To‘lovni restoran tasdiqlaydi.', 'Pay in your banking app and upload a receipt. The restaurant will verify the payment.')}</p>
               <Field label={c('Чек об оплате', 'To‘lov cheki', 'Payment receipt')}><input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp" disabled={upload.isPending || order.isPending} onChange={event => { const file = event.target.files?.[0]; setReceipt(null); if (file) upload.mutate(file); }}/></Field>
               {upload.isPending && <p role="status" className="checkout-hint">{c('Загружаем чек…', 'Chek yuklanmoqda…', 'Uploading receipt…')}</p>}
-              {receipt && <p className="flex items-center gap-2 break-all text-xs text-emerald-600"><Icon name="check" size={16}/>{receipt.name}</p>}
+              {validReceipt && <p className="flex items-center gap-2 break-all text-xs text-emerald-600"><Icon name="check" size={16}/>{validReceipt.name}</p>}
+              {receipt && !validReceipt && <FormError message={c('Сумма изменилась. Уточните перевод у ресторана и приложите актуальный чек.', 'Summa o‘zgardi. To‘lovni restoran bilan aniqlashtiring va amaldagi chekni yuklang.', 'The total changed. Check the transfer with the restaurant and upload the current receipt.')}/>}
               <FormError message={upload.error ? friendlyError(upload.error) : ''}/>
             </div>}
           </section>

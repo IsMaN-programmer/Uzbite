@@ -1,8 +1,8 @@
 /** JSON transport contracts shared by the browser and independent API. */
-export const ORDER_STATUSES = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'DELIVERING', 'DELIVERED', 'CANCELLED'] as const;
+export const ORDER_STATUSES = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'DELIVERING', 'DELIVERED', 'CANCELLED'] as const;
 export type OrderStatus = typeof ORDER_STATUSES[number];
-export const ACTIVE_ORDER_STATUSES = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'DELIVERING'] as const;
-export const PAYMENT_STATUSES = ['AWAITING_PAYMENT', 'AWAITING_CONFIRMATION', 'PAID', 'REJECTED'] as const;
+export const ACTIVE_ORDER_STATUSES = ['PENDING_ACCEPTANCE', 'ACCEPTED', 'PREPARING', 'READY', 'DELIVERING'] as const;
+export const PAYMENT_STATUSES = ['AWAITING_PAYMENT', 'AWAITING_CONFIRMATION', 'PAID', 'REJECTED', 'REFUNDED'] as const;
 export type PaymentStatus = typeof PAYMENT_STATUSES[number];
 export type PaymentMethod = 'CASH' | 'CARD';
 export type Language = 'ru' | 'uz' | 'en';
@@ -54,6 +54,7 @@ export interface RestaurantSummary {
   longitude: number;
   phone: string | null;
   telegram?: string | null;
+  telegramChannel?: string | null;
   isOpen: boolean;
   deliveryFee: Money;
   minOrder: Money;
@@ -101,6 +102,7 @@ export interface PostMedia {
 }
 export interface Post {
   id: string;
+  restaurantPublicationId?: string | null;
   caption: string;
   createdAt: string;
   restaurant: RestaurantSummary;

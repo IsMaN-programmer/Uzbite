@@ -5,7 +5,7 @@ import { newId, timestamp, type LocalState } from './state';
 import { commentText, field, phonePattern, requireValue } from './validation';
 
 const stageMs = 6000;
-const stages = ORDER_STATUSES.slice(0, 5);
+const stages: readonly UserOrder['status'][] = ORDER_STATUSES.filter(status => status !== 'CANCELLED' && status !== 'READY');
 const languageLabels = {
   ru: ['Заказ создан', 'Заказ принят', 'Готовится', 'Доставляется', 'Доставлено'],
   uz: ['Buyurtma yaratildi', 'Buyurtma qabul qilindi', 'Tayyorlanmoqda', 'Yetkazilmoqda', 'Yetkazildi'],

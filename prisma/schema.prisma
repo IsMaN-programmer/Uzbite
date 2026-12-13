@@ -17,6 +17,7 @@ enum OrderStatus {
   PENDING_ACCEPTANCE
   ACCEPTED
   PREPARING
+  READY
   DELIVERING
   DELIVERED
   CANCELLED
@@ -32,6 +33,7 @@ enum PaymentStatus {
   AWAITING_CONFIRMATION
   PAID
   REJECTED
+  REFUNDED
 }
 
 enum MediaType {
@@ -45,22 +47,22 @@ enum UploadPurpose {
 }
 
 model User {
-  id                String         @id @default(cuid())
-  email             String?        @unique
+  id                String               @id @default(cuid())
+  email             String?              @unique
   passwordHash      String
   name              String
-  username          String         @unique
+  username          String               @unique
   usernameChangedAt DateTime?
-  bio               String         @default("")
+  bio               String               @default("")
   avatarUrl         String?
   recipientName     String?
   deliveryAddressId String?
-  deliveryAddress   UserAddress?   @relation("DeliverySelection", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
+  deliveryAddress   UserAddress?         @relation("DeliverySelection", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
   phone             String?
-  role              Role           @default(USER)
-  tokenVersion      Int            @default(0)
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  role              Role                 @default(USER)
+  tokenVersion      Int                  @default(0)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
   settings          UserSettings?
   addresses         UserAddress[]
   likes             Like[]
@@ -73,6 +75,10 @@ model User {
   notifications     Notification[]
   uploads           Upload[]
   sessions          Session[]
+
+  managedRestaurants    Restaurant[]           @relation("RestaurantOwner")
+  restaurantMemberships RestaurantTeamMember[]
+  postViews             PostView[]
 
   @@index([deliveryAddressId])
 }
@@ -129,6 +135,7 @@ model Restaurant {
   longitude           Float
   phone               String?
   telegram            String?
+  telegramChannel     String?
   isOpen              Boolean              @default(true)
   preparationMinutes  Int                  @default(20)
   deliveryFee         Decimal              @default(10000) @db.Decimal(14, 2)
@@ -146,7 +153,35 @@ model Restaurant {
   reviews             Review[]
   orders              Order[]
 
+  landmark            String                  @default("")
+  acceptingOrders     Boolean                 @default(true)
+  timezone            String                  @default("Asia/Tashkent")
+  onboardingCompleted Boolean                 @default(false)
+  locationConfirmed   Boolean                 @default(false)
+  acceptCash          Boolean                 @default(true)
+  acceptCard          Boolean                 @default(false)
+  paymentRecipient    String?
+  ownerId             String?
+  workspaceEnabled    Boolean                 @default(false)
+  opensAt             String                  @default("09:00")
+  closesAt            String                  @default("23:00")
+  workingDays         Int[]                   @default([1, 2, 3, 4, 5, 6, 7])
+  pauseUntil          DateTime?
+  deliveryRadiusKm    Float                   @default(5)
+  demoOrdersEnabled   Boolean                 @default(true)
+  nextDemoOrderAt     DateTime?
+  demoOrderVersion    Int                     @default(0)
+  owner               User?                   @relation("RestaurantOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  suppliers           Supplier[]
+  expenses            Expense[]
+  budgets             ExpenseBudget[]
+  team                RestaurantTeamMember[]
+  media               RestaurantMedia[]
+  publications        RestaurantPublication[]
+  activities          RestaurantActivity[]
+
   @@index([name])
+  @@index([ownerId])
 }
 
 model RestaurantCategory {
@@ -174,31 +209,39 @@ enum CatalogCategory {
 }
 
 model Dish {
-  id           String             @id @default(cuid())
-  restaurantId String
-  categoryId   String
-  catalogCategory CatalogCategory @default(OTHER)
-  name         String
-  description  String
-  price        Decimal            @db.Decimal(14, 2)
-  weightGrams  Int?
-  volumeMl     Int?
+  id               String             @id @default(cuid())
+  restaurantId     String
+  categoryId       String
+  catalogCategory  CatalogCategory    @default(OTHER)
+  name             String
+  description      String
+  price            Decimal            @db.Decimal(14, 2)
+  weightGrams      Int?
+  volumeMl         Int?
   piecesPerPortion Int?
-  diameterCm   Int?
-  caloriesKcal Int?
-  proteinGrams Decimal?           @db.Decimal(7, 2)
-  fatGrams     Decimal?           @db.Decimal(7, 2)
-  carbsGrams   Decimal?           @db.Decimal(7, 2)
-  imageUrl     String
-  isAvailable  Boolean            @default(true)
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  category     RestaurantCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  posts        Post[]
-  orderItems   OrderItem[]
-  favorites    DishFavorite[]
+  diameterCm       Int?
+  caloriesKcal     Int?
+  proteinGrams     Decimal?           @db.Decimal(7, 2)
+  fatGrams         Decimal?           @db.Decimal(7, 2)
+  carbsGrams       Decimal?           @db.Decimal(7, 2)
+  imageUrl         String
+  isAvailable      Boolean            @default(true)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  restaurant       Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category         RestaurantCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  posts            Post[]
+  orderItems       OrderItem[]
+  favorites        DishFavorite[]
 
+  sku          String?
+  costPrice    Decimal                 @default(0) @db.Decimal(14, 2)
+  stopUntil    DateTime?
+  stopReason   String?
+  isArchived   Boolean                 @default(false)
+  publications RestaurantPublication[]
+
+  @@unique([restaurantId, sku])
   @@index([restaurantId, isAvailable])
   @@index([catalogCategory, isAvailable, restaurantId])
   @@index([name])
@@ -216,6 +259,10 @@ model Post {
   media        PostMedia[]
   likes        Like[]
   comments     Comment[]
+  restaurantPublicationId String? @unique
+  published Boolean @default(true)
+  restaurantPublication RestaurantPublication? @relation(fields: [restaurantPublicationId], references: [id], onDelete: Cascade)
+  views PostView[]
 
   @@index([createdAt])
   @@index([restaurantId, createdAt])
@@ -236,6 +283,17 @@ model PostMedia {
   post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId, sortOrder])
+}
+
+model PostView {
+  postId String
+  userId String
+  day    DateTime @db.Date
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId, day])
+  @@index([userId])
 }
 
 model Like {
@@ -312,6 +370,9 @@ model Review {
   user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
 
+  reply     String?
+  repliedAt DateTime?
+
   @@index([restaurantId, createdAt])
 }
 
@@ -336,8 +397,23 @@ model Order {
   payment           Payment?
   review            Review?
 
+  preparationMinutes Int?
+  acceptedAt         DateTime?
+  readyAt            DateTime?
+  deliveredAt        DateTime?
+  cancellationReason String?
+  restaurantDemo     Boolean                      @default(false)
+  demoReference      String?                      @unique
+  publicationId      String?
+  publication        RestaurantPublication?       @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  assignment         RestaurantCourierAssignment?
+  activities         RestaurantActivity[]
+  tickets            RestaurantSupportTicket[]
+
   @@index([userId, createdAt])
   @@index([restaurantId, status])
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, status, createdAt])
 }
 
 model OrderItem {
@@ -374,15 +450,18 @@ model Upload {
   mimeType  String
   size      Int
   purpose   UploadPurpose
+  receiptContent Bytes?
   createdAt DateTime      @default(now())
   user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   payment   Payment?
+
+  expense Expense?
 
   @@index([userId, purpose])
 }
 
 model Notification {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   type      String
   title     String
@@ -390,9 +469,190 @@ model Notification {
   link      String
   metadata  Json?
   readAt    DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+}
+
+model RestaurantTeamMember {
+  id               String                        @id @default(cuid())
+  restaurantId     String
+  userId           String?
+  name             String
+  role             RestaurantStaffRole
+  active           Boolean                       @default(true)
+  isAvailable      Boolean                       @default(true)
+  isDemo           Boolean                       @default(false)
+  invitationHash   String?                       @unique
+  invitationExpiry DateTime?
+  createdAt        DateTime                      @default(now())
+  restaurant       Restaurant                    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user             User?                         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments      RestaurantCourierAssignment[]
+
+  @@unique([restaurantId, userId])
+  @@index([userId, active])
+  @@index([restaurantId, role, active])
+}
+
+model RestaurantCourierAssignment {
+  id         String                  @id @default(cuid())
+  orderId    String                  @unique
+  courierId  String
+  status     CourierAssignmentStatus @default(OFFERED)
+  pickupCode String
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  order      Order                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier    RestaurantTeamMember    @relation(fields: [courierId], references: [id], onDelete: Restrict)
+
+  @@index([courierId, status])
+}
+
+model RestaurantMedia {
+  id           String     @id @default(cuid())
+  restaurantId String
+  mimeType     String
+  size         Int
+  content      Bytes
+  createdAt    DateTime   @default(now())
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+}
+
+model RestaurantPublication {
+  id           String              @id @default(cuid())
+  restaurantId String
+  dishId       String?
+  title        String
+  caption      String
+  mediaRef     String
+  mediaType    RestaurantMediaType @default(IMAGE)
+  publishedAt  DateTime?
+  demoViews    Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  restaurant   Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dish         Dish?               @relation(fields: [dishId], references: [id], onDelete: SetNull)
+  orders       Order[]
+  storefrontPost Post?
+
+  @@index([restaurantId, createdAt])
+}
+
+model RestaurantSupportTicket {
+  id         String    @id @default(cuid())
+  orderId    String
+  text       String
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model RestaurantActivity {
+  id           String     @id @default(cuid())
+  restaurantId String
+  orderId      String?
+  actor        String
+  action       String
+  detail       String?
+  createdAt    DateTime   @default(now())
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  order        Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, createdAt])
+  @@index([orderId, createdAt])
+}
+
+model Supplier {
+  id           String          @id @default(cuid())
+  restaurantId String
+  name         String
+  taxId        String?
+  phone        String?
+  category     ExpenseCategory @default(INGREDIENTS)
+  createdAt    DateTime        @default(now())
+  restaurant   Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  expenses     Expense[]
+
+  @@unique([restaurantId, name])
+}
+
+model Expense {
+  id            String          @id @default(cuid())
+  restaurantId  String
+  supplierId    String?
+  category      ExpenseCategory
+  itemName      String          @default("")
+  description   String
+  amount        Decimal         @db.Decimal(14, 2)
+  quantity      Decimal?        @db.Decimal(14, 3)
+  unit          String?
+  unitPrice     Decimal?        @db.Decimal(14, 2)
+  invoiceNumber String?
+  spentAt       DateTime
+  receiptId     String?         @unique
+  source        String          @default("MANUAL")
+  isVerified    Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  receipt       Upload?         @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, spentAt])
+  @@index([restaurantId, category, spentAt])
+  @@index([restaurantId, invoiceNumber])
+}
+
+model ExpenseBudget {
+  id           String          @id @default(cuid())
+  restaurantId String
+  category     ExpenseCategory
+  month        DateTime
+  limit        Decimal         @db.Decimal(14, 2)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  restaurant   Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, category, month])
+}
+
+enum RestaurantStaffRole {
+  MANAGER
+  OPERATOR
+  COURIER
+}
+
+enum CourierAssignmentStatus {
+  OFFERED
+  ACCEPTED
+  PICKED_UP
+  DECLINED
+  DELIVERED
+  CANCELLED
+}
+
+enum RestaurantMediaType {
+  IMAGE
+  VIDEO
+}
+
+enum ExpenseCategory {
+  INGREDIENTS
+  PACKAGING
+  SALARY
+  RENT
+  UTILITIES
+  COMMUNICATION
+  MARKETING
+  DELIVERY
+  EQUIPMENT
+  TAXES
+  OTHER
 }

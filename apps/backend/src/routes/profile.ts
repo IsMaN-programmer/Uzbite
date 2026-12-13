@@ -7,7 +7,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/security.js';
 import { assert } from '../utils/errors.js';
 import { jsonValue, publicUserSelect } from '../utils/serialize.js';
-import { postDto, postInclude, restaurantDto, restaurantInclude } from '../services/catalog.js';
+import { postDto, postInclude, restaurantDto, restaurantInclude, storefrontPost, storefrontRestaurant } from '../services/catalog.js';
 import { createSession } from '../services/auth.js';
 import { disconnectUser } from '../services/realtime.js';
 import { phoneSchema } from '../utils/validators.js';
@@ -16,7 +16,9 @@ import { paginationSchema, pageMetadata } from '../utils/pagination.js';
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
 profileRouter.get('/', async (req, res) => {
-  const user = await db.user.findUnique({ where: { id: req.user!.id }, select: { ...publicUserSelect, _count: { select: { likes: true, follows: true, orders: true } } } });
+  const user = await db.user.findUnique({ where: { id: req.user!.id }, select: { ...publicUserSelect, _count: { select: {
+    likes: { where: { post: storefrontPost } }, follows: { where: { restaurant: storefrontRestaurant } }, orders: true,
+  } } } });
   assert(user, 404, 'NOT_FOUND', 'Пользователь не найден');
   const { _count, ...rest } = user;
   res.json({ data: { ...rest, name: user.username, nickname: user.username, counts: _count } });
@@ -56,7 +58,7 @@ profileRouter.patch('/', rateLimit('profile', 30, 3600), async (req, res) => {
 });
 profileRouter.get('/likes', async (req, res) => {
   const { page, pageSize } = paginationSchema.parse(req.query);
-  const where = { userId: req.user!.id };
+  const where = { userId: req.user!.id, post: storefrontPost };
   const [likes, total] = await Promise.all([
     db.like.findMany({ where, include: { post: { include: postInclude(req.user!.id) } }, orderBy: [{ createdAt: 'desc' }, { postId: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
     db.like.count({ where }),
@@ -65,7 +67,7 @@ profileRouter.get('/likes', async (req, res) => {
 });
 profileRouter.get('/follows', async (req, res) => {
   const { page, pageSize } = paginationSchema.parse(req.query);
-  const where = { userId: req.user!.id };
+  const where = { userId: req.user!.id, restaurant: storefrontRestaurant };
   const [follows, total] = await Promise.all([
     db.follow.findMany({ where, include: { restaurant: { include: restaurantInclude(req.user!.id) } }, orderBy: [{ createdAt: 'desc' }, { restaurantId: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
     db.follow.count({ where }),

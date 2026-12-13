@@ -13,6 +13,7 @@ async function advanceDemoOrders() {
   const ready = await db.order.findMany({
     where: {
       status: { in: activeStatuses },
+      restaurant: { workspaceEnabled: false },
       updatedAt: { lte: new Date(Date.now() - stageDurationMs) },
       payment: { method: 'CASH' },
     },

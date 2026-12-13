@@ -79,6 +79,7 @@ export function AppProvider({children}:{children:ReactNode}){
   };
   socket.on('connect',()=>{recoveryAttempted=false;for(const postId of postRooms.current)socket.emit('post:join',postId);sync();});
   socket.on('order:updated',sync);socket.on('order:reviewed',sync);socket.on('payment:updated',sync);socket.on('notification',sync);
+  socket.on('orders:sync',sync);
   const syncComments=({postId}:{postId:string})=>void queryClient.invalidateQueries({queryKey:['comments',postId]});
   socket.on('comment:created',syncComments);socket.on('comment:updated',syncComments);socket.on('comment:deleted',syncComments);
   socket.on('disconnect',reason=>{if(reason==='io server disconnect')recover();});
@@ -97,14 +98,14 @@ export function AppProvider({children}:{children:ReactNode}){
   if(cart.length&&cart[0].restaurantId!==dish.restaurantId){setPending(dish);return;}
   setCart(items=>{
    if(items.some(item=>item.dishId===dish.id))return items;
-   return [...items,{dishId:dish.id,restaurantId:dish.restaurantId,name:dish.name,price:dish.price,imageUrl:dish.imageUrl,quantity:1}];
+   return [...items,{dishId:dish.id,restaurantId:dish.restaurantId,name:dish.name,price:dish.price,imageUrl:dish.imageUrl,publicationId:dish.publicationId,quantity:1}];
   });
   setToast(t('added'));
  }
  function replaceCart(){
   if(!pending)return;
-  const{ id,restaurantId,name,price,imageUrl }=pending;
-  setCart([{dishId:id,restaurantId,name,price,imageUrl,quantity:1}]);
+  const{ id,restaurantId,name,price,imageUrl,publicationId }=pending;
+  setCart([{dishId:id,restaurantId,name,price,imageUrl,publicationId,quantity:1}]);
   setPending(null);
   setToast(t('added'));
  }

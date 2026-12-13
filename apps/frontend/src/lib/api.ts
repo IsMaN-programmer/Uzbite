@@ -52,6 +52,7 @@ const errorMessages: Record<string, ErrorCopy> = {
  ORDER_REVIEW_REQUIRED: ['Поставьте оценку доставленному заказу, чтобы оформить следующий.', 'Keyingi buyurtma uchun yetkazilgan buyurtmani baholang.', 'Rate your delivered order to place the next one.'],
  ACTIVE_ORDER_EXISTS: ['У вас уже есть активный заказ. Дождитесь его завершения.', 'Sizda faol buyurtma mavjud. U tugashini kuting.', 'You already have an active order. Please wait for it to be completed.'],
  CARD_UNAVAILABLE: ['Оплата картой для этого ресторана не настроена.', 'Bu restoran uchun karta to‘lovi sozlanmagan.', 'Card payment is not configured for this restaurant.'],
+ PRICE_CHANGED: ['Сумма заказа изменилась. Вернитесь в корзину и обновите расчёт.', 'Buyurtma summasi o‘zgardi. Savatga qaytib, summani yangilang.', 'The order total changed. Go back to your bag and refresh it.'],
  INVALID_RECEIPT: ['Чек не найден или уже используется в другом заказе.', 'Chek topilmadi yoki boshqa buyurtmada ishlatilgan.', 'The receipt was not found or has already been used.'],
  RECEIPT_REQUIRED: ['Загрузите чек об оплате.', 'To‘lov chekini yuklang.', 'Please upload your payment receipt.'],
  MIN_ORDER: ['Сумма заказа ниже минимальной для этого ресторана.', 'Buyurtma summasi bu restoran uchun minimal miqdordan kam.', 'Your order is below this restaurant’s minimum order amount.'],

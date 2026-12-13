@@ -6,6 +6,8 @@ import { accessCookie, identityFromAccess } from './auth.js';
 import { orderDto, orderInclude } from './orders.js';
 import { jsonValue } from '../utils/serialize.js';
 import { notificationDto } from './notifications.js';
+import type { OrderChange } from './order-events.js';
+import { storefrontPost } from './catalog.js';
 
 let io: Server | undefined;
 let subscriber: ReturnType<typeof redis.duplicate> | undefined;
@@ -37,7 +39,7 @@ export function initRealtime(server: HttpServer) {
     });
     socket.on('post:join', async (postId: unknown) => {
       if (typeof postId !== 'string' || postId.length > 100) return;
-      try { if (await db.post.findUnique({ where: { id: postId }, select: { id: true } })) await socket.join(`post:${postId}`); } catch { /* REST remains source of truth. */ }
+      try { if (await db.post.findUnique({ where: { id: postId, ...storefrontPost }, select: { id: true } })) await socket.join(`post:${postId}`); } catch { /* REST remains source of truth. */ }
     });
     socket.on('post:leave', (postId: unknown) => { if (typeof postId === 'string' && postId.length <= 100) void socket.leave(`post:${postId}`); });
     // Access credentials expire even on a long-lived socket; the browser refreshes and reconnects.
@@ -69,6 +71,28 @@ async function subscribeDeveloperEvents() {
   } catch { subscriber = undefined; }
 }
 export async function closeRealtimeRedis() { if (subscriber?.isOpen) await subscriber.quit(); }
+export async function broadcastRestaurantOrderChange(change: OrderChange) {
+  if (change.demo || change.kind === 'created' || change.kind === 'delivery') return;
+  const room = `user:${change.userId}`;
+  if (change.kind === 'review') {
+    ioEvent(room, 'order:reviewed', { orderId: change.orderId, restaurantId: change.restaurantId });
+    return;
+  }
+  const order = await db.order.findFirst({
+    where: { id: change.orderId, userId: change.userId, restaurantId: change.restaurantId },
+    include: orderInclude,
+  });
+  if (!order) return;
+  ioEvent([room, `order:${order.id}`], 'order:updated', orderDto(order));
+  if (change.kind === 'payment') ioEvent(room, 'payment:updated', { orderId: order.id, payment: jsonValue(order.payment) });
+  if (change.notificationId) {
+    const [notice, settings] = await Promise.all([
+      db.notification.findFirst({ where: { id: change.notificationId, userId: change.userId } }),
+      db.userSettings.findUnique({ where: { userId: change.userId } }),
+    ]);
+    if (notice) ioEvent(room, 'notification', notificationDto(notice, settings?.language));
+  }
+}
 export function ioEvent(room: string | string[], event: string, payload: unknown) { io?.to(room).emit(event, payload); }
 export function disconnectSession(sessionId: string) {
   if (io) for (const socket of io.sockets.sockets.values()) if (socket.data.user?.sessionId === sessionId) socket.disconnect(true);

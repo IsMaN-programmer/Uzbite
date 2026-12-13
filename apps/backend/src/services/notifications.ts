@@ -6,6 +6,7 @@ const orderLabels: Record<string, Copy> = {
   PENDING_ACCEPTANCE: { ru: 'Ожидает принятия', uz: 'Qabul qilinishi kutilmoqda', en: 'Awaiting acceptance' },
   ACCEPTED: { ru: 'Заказ принят', uz: 'Buyurtma qabul qilindi', en: 'Order accepted' },
   PREPARING: { ru: 'Готовится', uz: 'Tayyorlanmoqda', en: 'Being prepared' },
+  READY: { ru: 'Готов к выдаче', uz: 'Olib ketishga tayyor', en: 'Ready for pickup' },
   DELIVERING: { ru: 'Доставляется', uz: 'Yetkazilmoqda', en: 'Out for delivery' },
   DELIVERED: { ru: 'Доставлено', uz: 'Yetkazildi', en: 'Delivered' },
   CANCELLED: { ru: 'Отменено', uz: 'Bekor qilindi', en: 'Cancelled' },
@@ -15,6 +16,7 @@ const paymentLabels: Record<string, Copy> = {
   AWAITING_CONFIRMATION: { ru: 'Ожидает подтверждения', uz: 'Tasdiqlash kutilmoqda', en: 'Awaiting confirmation' },
   PAID: { ru: 'Оплачено', uz: 'To‘langan', en: 'Paid' },
   REJECTED: { ru: 'Оплата отклонена', uz: 'To‘lov rad etildi', en: 'Payment rejected' },
+  REFUNDED: { ru: 'Оплата возвращена', uz: 'To‘lov qaytarildi', en: 'Payment refunded' },
 };
 function metadata(value: Prisma.JsonValue): Prisma.JsonObject {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -29,7 +31,7 @@ export function notificationDto(notification: Notification, preference: string |
   // Older rows remain readable after the additive metadata migration.
   if (!restaurantName && notification.type === 'ORDER_CREATED') restaurantName = notification.body.replace(/ · ожидает принятия$/, '');
   if (!restaurantName && notification.type === 'ORDER_STATUS') {
-    const match = /^(.*): (PENDING_ACCEPTANCE|ACCEPTED|PREPARING|DELIVERING|DELIVERED|CANCELLED)$/.exec(notification.body);
+    const match = /^(.*): (PENDING_ACCEPTANCE|ACCEPTED|PREPARING|READY|DELIVERING|DELIVERED|CANCELLED)$/.exec(notification.body);
     restaurantName = match?.[1] ?? ''; status = status || match?.[2] || '';
   }
   if (!authorName && notification.type === 'COMMENT_REPLY') authorName = notification.body.replace(/ ответил на ваш комментарий$/, '');

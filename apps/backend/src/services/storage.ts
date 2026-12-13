@@ -13,12 +13,20 @@ export function detectImage(buffer: Buffer): { mimeType: string; extension: stri
   if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return { mimeType: 'image/webp', extension: 'webp' };
   return null;
 }
-export async function storeUpload(userId: string, purpose: UploadPurpose, file: Express.Multer.File | undefined) {
-  assert(purpose === 'RECEIPT' ? receiptStorageReady : storageReady, 503, 'STORAGE_NOT_CONFIGURED', 'Облачное хранилище пока не настроено');
+export async function storeUpload(userId: string, purpose: UploadPurpose, file: Express.Multer.File | undefined, managedBranchId?: string) {
+  assert(purpose === 'RECEIPT' ? managedBranchId || receiptStorageReady : storageReady, 503, 'STORAGE_NOT_CONFIGURED', 'Облачное хранилище пока не настроено');
   assert(file, 400, 'FILE_REQUIRED', 'Выберите файл');
   assert(file.size <= (purpose === 'AVATAR' ? 5 : 8) * 1024 * 1024, 400, 'FILE_TOO_LARGE', 'Файл слишком большой');
   const image = detectImage(file.buffer);
   assert(image && file.mimetype === image.mimeType, 400, 'FILE_TYPE', 'Разрешены только настоящие изображения JPEG, PNG и WebP');
+  if (purpose === 'RECEIPT' && managedBranchId) {
+    const upload = await db.upload.create({
+      data: { userId, purpose, key: 'managed-receipts/' + managedBranchId + '/' + randomUUID(),
+        mimeType: image.mimeType, size: file.size, receiptContent: Uint8Array.from(file.buffer) },
+      select: { id: true },
+    });
+    return { id: upload.id, url: '/api/uploads/' + upload.id };
+  }
   const key = `${purpose === 'AVATAR' ? 'public/avatars' : 'receipts'}/${userId}/${randomUUID()}.${image.extension}`;
   const bucket = purpose === 'RECEIPT' ? env.S3_PRIVATE_BUCKET! : env.S3_BUCKET!;
   await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: file.buffer, ContentType: image.mimeType, ContentLength: file.size, CacheControl: purpose === 'RECEIPT' ? 'private, no-store' : 'public, max-age=31536000, immutable', ServerSideEncryption: 'AES256' }));
@@ -32,9 +40,11 @@ export async function storeUpload(userId: string, purpose: UploadPurpose, file: 
     throw error;
   }
 }
-export async function signedReceipt(userId: string, id: string) {
-  const upload = await db.upload.findFirst({ where: { id, userId, purpose: 'RECEIPT' } });
+export async function readReceipt(userId: string, id: string) {
+  const upload = await db.upload.findFirst({ where: { id, userId, purpose: 'RECEIPT' }, select: { key: true, mimeType: true, receiptContent: true } });
   assert(upload, 404, 'NOT_FOUND', 'Файл не найден');
+  if (upload.receiptContent) return { content: Buffer.from(upload.receiptContent), mimeType: upload.mimeType };
   assert(receiptStorageReady, 503, 'STORAGE_NOT_CONFIGURED', 'Облачное хранилище пока не настроено');
-  return getSignedUrl(s3, new GetObjectCommand({ Bucket: env.S3_PRIVATE_BUCKET!, Key: upload.key, ResponseCacheControl: 'private, no-store' }), { expiresIn: 60 });
+  const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: env.S3_PRIVATE_BUCKET!, Key: upload.key, ResponseCacheControl: 'private, no-store' }), { expiresIn: 60 });
+  return { url };
 }

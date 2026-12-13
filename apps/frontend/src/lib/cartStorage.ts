@@ -5,8 +5,9 @@ export interface CartItem {
   price: number | string;
   imageUrl: string;
   quantity: number;
+  publicationId?: string;
 }
-export interface CartDish { id: string; restaurantId: string; name: string; price: number | string; imageUrl: string }
+export interface CartDish { id: string; restaurantId: string; name: string; price: number | string; imageUrl: string; publicationId?: string }
 export const MAX_CART_LINES = 50;
 type CartStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -20,6 +21,7 @@ export function parseCart(raw: string | null): CartItem[] {
       return typeof value.dishId === 'string' && value.dishId.length > 0
         && typeof value.restaurantId === 'string' && value.restaurantId.length > 0
         && typeof value.name === 'string' && typeof value.imageUrl === 'string'
+        && (value.publicationId === undefined || typeof value.publicationId === 'string' && value.publicationId.length >= 1 && value.publicationId.length <= 100)
         && (typeof value.price === 'number' || typeof value.price === 'string')
         && Number.isFinite(Number(value.price)) && Number(value.price) >= 0
         && Number.isInteger(value.quantity) && value.quantity! >= 1 && value.quantity! <= 99;

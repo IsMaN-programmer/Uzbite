@@ -1,3 +1,4 @@
+import type { OrderStatus } from '@uzbite/shared';
 import type { PaginatedCollection } from '../lib/pagination';
 
 export interface SavedAddress {
@@ -31,14 +32,14 @@ export interface UserOrder {
   restaurantId: string;
   restaurantName?: string;
   restaurant?: { id: string; name: string; logoUrl?: string; imageUrl?: string; coverUrl?: string; phone?: string | null; telegram?: string | null };
-  status: 'PENDING_ACCEPTANCE' | 'ACCEPTED' | 'PREPARING' | 'DELIVERING' | 'DELIVERED' | 'CANCELLED';
+  status: OrderStatus;
   demoProgress?: boolean;
   payment: { method: 'CASH' | 'CARD'; status: string; rejectionReason?: string | null } | null;
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
   total: number;
-  addressSnapshot: SavedAddress;
+  addressSnapshot: SavedAddress & { deliveryIncluded?: boolean };
   recipientName: string;
   recipientPhone: string;
   createdAt: string;
@@ -49,9 +50,10 @@ export interface UserOrder {
 export type ActiveOrders = PaginatedCollection<UserOrder> & { requiredReview: UserOrder | null };
 
 export interface Quote {
-  restaurant: { id: string; name: string; logoUrl?: string; isOpen: boolean; minOrder: number; cardPaymentAvailable: boolean; paymentDetails?: string | null; paymentQrUrl?: string | null; paymentInstructions?: string | null };
+  restaurant: { id: string; name: string; logoUrl?: string; isOpen: boolean; minOrder: number; cashPaymentAvailable?: boolean; cardPaymentAvailable: boolean; paymentRecipient?: string | null; paymentDetails?: string | null; paymentQrUrl?: string | null; paymentInstructions?: string | null };
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
+  deliveryIncluded?: boolean;
   total: number;
 }

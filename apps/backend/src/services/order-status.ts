@@ -5,11 +5,11 @@ import { orderInclude } from './orders.js';
 
 const transitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING_ACCEPTANCE: ['ACCEPTED', 'CANCELLED'], ACCEPTED: ['PREPARING', 'CANCELLED'],
-  PREPARING: ['DELIVERING', 'CANCELLED'], DELIVERING: ['DELIVERED', 'CANCELLED'],
+  PREPARING: ['DELIVERING', 'READY', 'CANCELLED'], READY: ['DELIVERING', 'CANCELLED'], DELIVERING: ['DELIVERED', 'CANCELLED'],
   DELIVERED: [], CANCELLED: [],
 };
 const paymentTransitions: Record<PaymentStatus, PaymentStatus[]> = {
-  AWAITING_PAYMENT: ['PAID'], AWAITING_CONFIRMATION: ['PAID', 'REJECTED'], PAID: [], REJECTED: [],
+  AWAITING_PAYMENT: ['PAID'], AWAITING_CONFIRMATION: ['PAID', 'REJECTED'], PAID: [], REJECTED: [], REFUNDED: [],
 };
 
 export function nextOrderStage(status: OrderStatus) {
@@ -18,6 +18,7 @@ export function nextOrderStage(status: OrderStatus) {
 
 export async function updateOrderState(orderId: string, nextStatus: OrderStatus, paymentStatus?: PaymentStatus, rejectionReason?: string) {
   return db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT set_config('uzbite.skip_order_notice', 'on', true)`;
     const existing = await tx.order.findUnique({ where: { id: orderId }, include: { payment: true } });
     assert(existing, 404, 'NOT_FOUND', 'Order not found');
     const statusChanged = nextStatus !== existing.status;
@@ -29,7 +30,7 @@ export async function updateOrderState(orderId: string, nextStatus: OrderStatus,
       await tx.payment.update({ where: { orderId }, data: { status: paymentStatus, rejectionReason: paymentStatus === 'REJECTED' ? rejectionReason!.trim() : null } });
     }
     const confirmedStatus = paymentStatus ?? existing.payment?.status;
-    if (existing.payment?.method === 'CARD' && ['ACCEPTED', 'PREPARING', 'DELIVERING', 'DELIVERED'].includes(nextStatus)) assert(confirmedStatus === 'PAID', 409, 'PAYMENT_REQUIRED', 'Card payment must be manually confirmed before processing the order');
+    if (existing.payment?.method === 'CARD' && ['ACCEPTED', 'PREPARING', 'READY', 'DELIVERING', 'DELIVERED'].includes(nextStatus)) assert(confirmedStatus === 'PAID', 409, 'PAYMENT_REQUIRED', 'Card payment must be manually confirmed before processing the order');
     const order = statusChanged ? await tx.order.update({ where: { id: orderId }, data: { status: nextStatus }, include: orderInclude }) : await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: orderInclude });
     const notifications = [];
     if (statusChanged) notifications.push(await tx.notification.create({ data: { userId: existing.userId, type: 'ORDER_STATUS', title: 'Статус заказа обновлён', body: `${existing.restaurantName}: ${nextStatus}`, link: '/orders', metadata: { orderId, restaurantName: existing.restaurantName, status: nextStatus } } }));

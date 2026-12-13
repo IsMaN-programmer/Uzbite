@@ -151,7 +151,8 @@ export function OrdersPage() {
               <h2 id="cart-total-heading">{c('Детали заказа', 'Buyurtma tafsilotlari', 'Order details')}</h2>
               <dl>
                 <div><dt>{c('Стоимость блюд', 'Taomlar narxi', 'Food subtotal')}</dt><dd>{money(subtotal, language)}</dd></div>
-                {quote.data && <div><dt>{t('delivery')}</dt><dd>{money(quote.data.deliveryFee, language)}</dd></div>}
+                {quote.data?.deliveryIncluded ? <div><dt>{t('delivery')}</dt><dd>{c('Включена в цену', 'Narxga kiritilgan', 'Included in the price')}</dd></div>
+                  : quote.data && <div><dt>{t('delivery')}</dt><dd>{money(quote.data.deliveryFee, language)}</dd></div>}
                 <div className="cart-total-line"><dt>{quoteReady ? c('Итого', 'Jami', 'Total') : c('Предварительно', 'Taxminiy', 'Estimated total')}</dt><dd>{money(quote.data?.total ?? subtotal, language)}</dd></div>
               </dl>
             </div>

@@ -1,26 +1,34 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../config/database.js';
+import { env } from '../config/env.js';
 import { requireAuth } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/security.js';
 import { assert } from '../utils/errors.js';
 import { deliveryAddressForUser } from '../services/delivery.js';
+import { addressLookupSchema, locationSchema, pinAddress, reverseAddress } from '../services/reverse-address.js';
 import { commentSchema } from '../utils/validators.js';
 
 const addressFields = {
-  latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
+  ...locationSchema.shape,
   addressText: z.string().trim().min(5).max(500), label: z.string().trim().min(1).max(80),
   entrance: z.string().trim().max(30), floor: z.string().trim().max(20),
   apartment: z.string().trim().max(30), comment: commentSchema,
   isDefault: z.boolean(),
 };
 export const addressSchema = z.object({
-  ...addressFields, label: addressFields.label.default('Дом'), entrance: addressFields.entrance.default(''),
+  ...addressFields, addressText: addressFields.addressText.optional(), label: addressFields.label.default('Дом'), entrance: addressFields.entrance.default(''),
   floor: addressFields.floor.default(''), apartment: addressFields.apartment.default(''),
   comment: addressFields.comment.default(''), isDefault: addressFields.isDefault.default(false),
 }).strict();
 export const addressPatchSchema = z.object(addressFields).partial().strict();
 export const addressRouter = Router();
 addressRouter.use(requireAuth);
+addressRouter.post('/resolve', rateLimit('address-lookup', 30, 300), async (req, res) => {
+  const point = addressLookupSchema.parse(req.body);
+  const addressText = await reverseAddress(point, env.YANDEX_GEOCODER_API_KEY);
+  res.set('Cache-Control', 'no-store').json({ data: { addressText } });
+});
 addressRouter.get('/delivery', async (req, res) => { res.json({ data: await deliveryAddressForUser(req.user!.id) }); });
 addressRouter.put('/delivery', async (req, res) => {
   const { addressId } = z.object({ addressId: z.string().min(1).max(100) }).strict().parse(req.body);
@@ -39,7 +47,8 @@ addressRouter.get('/', async (req, res) => {
   res.json({ data: items });
 });
 addressRouter.post('/', async (req, res) => {
-  const input = addressSchema.parse(req.body);
+  const fields = addressSchema.parse(req.body);
+  const input = { ...fields, addressText: fields.addressText ?? await pinAddress(fields, env.YANDEX_GEOCODER_API_KEY) };
   const userId = req.user!.id;
   const address = await db.$transaction(async tx => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
@@ -55,6 +64,10 @@ addressRouter.post('/', async (req, res) => {
 });
 addressRouter.patch('/:id', async (req, res) => {
   const input = addressPatchSchema.parse(req.body);
+  if (input.latitude !== undefined || input.longitude !== undefined) {
+    const point = locationSchema.parse({ latitude: input.latitude, longitude: input.longitude });
+    input.addressText ??= await pinAddress(point, env.YANDEX_GEOCODER_API_KEY);
+  }
   const userId = req.user!.id;
   const address = await db.$transaction(async tx => {
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;

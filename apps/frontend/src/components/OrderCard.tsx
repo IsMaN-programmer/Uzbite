@@ -1,3 +1,4 @@
+import { yandexPin } from '../lib/yandex-pin';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,8 +15,9 @@ import { RestaurantSupportDialog } from './RestaurantSupportDialog';
 import { OrderNotificationsButton, useOrderNotices } from './OrderNotificationsButton';
 import { OrderReviewDialog } from './OrderReviewDialog';
 
-const stages = ORDER_STATUSES.slice(0, -1);
-export function isActiveOrder(order: UserOrder) { return stages.slice(0, 4).includes(order.status); }
+const stages: readonly UserOrder['status'][] = ORDER_STATUSES.filter(status => status !== 'CANCELLED' && status !== 'READY');
+const stageIndex = (status: UserOrder['status']) => stages.indexOf(status === 'READY' ? 'PREPARING' : status);
+export function isActiveOrder(order: UserOrder) { return ACTIVE_ORDER_STATUSES.some(status => status === order.status); }
 export function orderRefetchInterval(order?: UserOrder) {
   if (!order || !isActiveOrder(order)) return false;
   return order.demoProgress ? 2500 : 15000;
@@ -24,11 +26,12 @@ export function orderRefetchInterval(order?: UserOrder) {
 function useOrderPresentation(order: UserOrder) {
   const c = useCopy();
   const { language } = useApp();
-  const stage = stages.indexOf(order.status);
+  const stage = stageIndex(order.status);
   const labels: Record<UserOrder['status'], string> = {
     PENDING_ACCEPTANCE: c('Ожидание', 'Kutilmoqda', 'Waiting'),
     ACCEPTED: c('Принят', 'Qabul qilindi', 'Accepted'),
     PREPARING: c('Готовится', 'Tayyorlanmoqda', 'Preparing'),
+    READY: c('Готов к выдаче', 'Olib ketishga tayyor', 'Ready for pickup'),
     DELIVERING: c('Доставляется', 'Yetkazilmoqda', 'On the way'),
     DELIVERED: c('Доставлено', 'Yetkazildi', 'Delivered'),
     CANCELLED: c('Отменён', 'Bekor qilindi', 'Cancelled'),
@@ -37,6 +40,7 @@ function useOrderPresentation(order: UserOrder) {
     PENDING_ACCEPTANCE: c('Ждём подтверждения ресторана', 'Restoran tasdig‘i kutilmoqda', 'Waiting for the restaurant to confirm'),
     ACCEPTED: c('Ресторан принял ваш заказ', 'Restoran buyurtmangizni qabul qildi', 'The restaurant accepted your order'),
     PREPARING: c('Ресторан готовит ваш заказ', 'Restoran buyurtmangizni tayyorlamoqda', 'The restaurant is preparing your order'),
+    READY: c('Ресторан собрал заказ и передаст его курьеру', 'Restoran buyurtmani kuryerga topshiradi', 'Your order is ready for the courier'),
     DELIVERING: c('Курьер везёт ваш заказ', 'Kuryer buyurtmangizni olib kelmoqda', 'Your courier is on the way'),
     DELIVERED: c('Ваш заказ доставлен', 'Buyurtmangiz yetkazildi', 'Your order has arrived'),
     CANCELLED: '',
@@ -52,6 +56,7 @@ function useOrderPresentation(order: UserOrder) {
     AWAITING_CONFIRMATION: c('На проверке', 'Tekshirilmoqda', 'Being verified'),
     PAID: c('Оплачено', 'To‘landi', 'Paid'),
     REJECTED: c('Оплата отклонена', 'To‘lov rad etildi', 'Payment rejected'),
+    REFUNDED: c('Оплата возвращена', 'To‘lov qaytarildi', 'Payment refunded'),
   } as Record<string, string>)[order.payment?.status ?? ''] || c('Не указано', 'Ko‘rsatilmagan', 'Not specified');
   return { c, language, locale, stage, labels, descriptions, label: labels[order.status], description: descriptions[order.status], updated, date, restaurantName, paymentLabel };
 }
@@ -120,7 +125,7 @@ function ActiveOrderOverview({ order, checkedAt }: { order: UserOrder; checkedAt
 
 function OrderTimeline({ order }: { order: UserOrder }) {
   const c = useCopy();
-  const stage = stages.indexOf(order.status);
+  const stage = stageIndex(order.status);
   const labels = [c('Оформлен', 'Buyurtma', 'Placed'), c('Принят', 'Qabul qilindi', 'Accepted'), c('Готовится', 'Tayyorlash', 'Preparing'), c('В пути', 'Yo‘lda', 'On the way'), c('Доставлено', 'Yetkazildi', 'Delivered')];
   return <ol className="order-timeline" aria-label={c('Этапы заказа', 'Buyurtma bosqichlari', 'Order progress')}>{labels.map((label, index) => <li key={stages[index]} className={index < stage ? 'is-complete' : index === stage ? 'is-current' : ''} aria-current={index === stage ? 'step' : undefined}>
     <span className="order-step-dot" aria-hidden="true">{index < stage && <Icon name="check" size={12} strokeWidth={2.7}/>}</span><span className="order-step-label">{label}</span>
@@ -254,6 +259,10 @@ export function OrderStatusModal({ order, onClose, allowManualReview = true }: {
         <div><dt>{c('Получатель', 'Qabul qiluvchi', 'Recipient')}</dt><dd>{current.recipientName}<small>{current.recipientPhone}</small></dd></div>
         {address?.comment && <div><dt>{c('Комментарий курьеру', 'Kuryerga izoh', 'Note for the courier')}</dt><dd>{address.comment}</dd></div>}
       </dl>
+      {address && Number.isFinite(address.latitude) && Number.isFinite(address.longitude) &&
+        <a className="mt-4 flex items-center gap-2 text-sm font-semibold text-brand" href={yandexPin(address)} target="_blank" rel="noreferrer">
+          <Icon name="location"/>{c('Открыть в Яндекс Картах', 'Yandex Xaritalarda ochish', 'Open in Yandex Maps')}
+        </a>}
     </Modal>}
     {details === 'payment' && <Modal title={paymentTitle} onClose={() => setDetails(null)}>
       <dl className="order-tracking-dialog-details">
@@ -264,7 +273,8 @@ export function OrderStatusModal({ order, onClose, allowManualReview = true }: {
       </dl>
       <dl className="order-tracking-total">
         <div><dt>{c('Стоимость блюд', 'Taomlar narxi', 'Food subtotal')}</dt><dd>{money(current.subtotal, language)}</dd></div>
-        <div><dt>{t('delivery')}</dt><dd>{money(current.deliveryFee, language)}</dd></div>
+        <div><dt>{t('delivery')}</dt><dd>{current.addressSnapshot?.deliveryIncluded
+          ? c('Включена в цену', 'Narxga kiritilgan', 'Included in the price') : money(current.deliveryFee, language)}</dd></div>
         <div><dt>{c('Итого', 'Jami', 'Total')}</dt><dd>{money(current.total, language)}</dd></div>
       </dl>
     </Modal>}
@@ -298,7 +308,7 @@ function OrderTrackingTimeline({ order, notices }: { order: UserOrder; notices: 
     c('Курьер в пути', 'Kuryer yo‘lda', 'Courier on the way'),
     c('Доставлено', 'Yetkazildi', 'Delivered'),
   ];
-  const times = new Map([[order.status, order.updatedAt], [stages[0], order.createdAt]]);
+  const times = new Map([[order.status === 'READY' ? 'PREPARING' : order.status, order.updatedAt], [stages[0], order.createdAt]]);
   for (const notice of notices) {
     const status = notice.metadata?.status;
     if (notice.type === 'ORDER_STATUS' && status) times.set(status, notice.createdAt);
